@@ -41,16 +41,24 @@ client-side verification.
 ## steps
 
 1. Pre-flight: origin not diverged, gates green, versions consistent, no
-   `v0.10.0` tag or release.
-2. Bump the version and commit.
+   `v0.10.0` tag or release. Plan committed (`2f5afa4`).
+2. Bump the version and commit (`6862453`).
 3. Create the annotated tag, then push `main` and the tag atomically.
-4. Watch the release run and the CI run on `main`. Install curated notes.
-5. Download the sdist and compute its sha256.
-6. Bump `meta.yaml`, build the package, inspect its run deps and its code.
-7. Copy the package to the channel directory, reindex, compare the remote
-   objects with the local files, then upload.
-8. Verify from a client.
-9. Write the report, the audit entries and the rolling state.
+4. Watch the release run (45929247709) and the CI run on `main`
+   (45929247772). Replace the generated notes with curated notes through
+   `gh release edit`.
+5. Download the sdist and compute its sha256 three ways.
+6. Bump `meta.yaml` (`c8c72ef`, local), build the package with
+   `pixi run build-linux sam-tagger`, unpack it, and read the run deps and
+   the packaged code.
+7. Compare the remote objects with the local files (first run), copy the
+   package to the channel directory, reindex, compare again, then run
+   `pixi run upload`.
+8. Verify from a client: `pixi search`, the remote `repodata.json`, a fresh
+   `pixi exec` environment with `--version`, and a pileup run of the
+   installed package against the validated subset output.
+9. Write the report, the audit entries and the rolling state. Update the
+   project memory of the channel.
 
 ## risks
 
@@ -64,4 +72,18 @@ client-side verification.
 
 ## verification
 
-To be filled after the release.
+1. The release run and the CI run ended with `success`.
+2. The sdist sha256 `e70b46f0…c5ed3` agrees on the GitHub asset digest, the
+   downloaded asset, and the source URL.
+3. The package `sam-tagger-0.10.0-py_0.conda` (sha256 `f088de42…9bede1`)
+   lists seven run dependencies in `info/index.json`, holds
+   `stats/pileup_dense.py`, and reports version 0.10.0.
+4. The remote object set equals the local file set after the upload: 144
+   objects, no remote-only object before the upload.
+5. `pixi search sam-tagger -c s3://conda/sibio` lists `0.10.0 py_0` with the
+   seven dependencies.
+6. A fresh `pixi exec` environment solved `sam-tagger==0.10.0` from sibio.
+   `sam-tagger --version` printed `0.10.0`. The pileup of that install on
+   `refs1pct.bam` equals the validated output exactly (144,613 rows).
+
+Details and evidence: `docs/plans/20261127-105136_release-v0.10.0.report.qmd`.

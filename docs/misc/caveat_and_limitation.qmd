@@ -79,6 +79,22 @@ author: "Yun Jiang"
     1,783.7 s of CPU on the `all` BAM; the record loop was not trimmed.
 29. L: an indel before the first aligned base keeps its row at position 0,
     the behavior of the old code.
+30. H: an env that lists `sam-tagger` without a version pin moves to 0.10.0
+    from sibio on its next solve — its pileup output then differs from 0.9.x
+    (alt reads −34.6 % on S34_1) and from 0.8.x.
+31. H: the access key and the secret key of the `mc` alias `seaweed-sibio`
+    were printed into the session transcript on 2026-11-27 — rotate the
+    `conda-mirror` key.
+32. M: the conda-recipes commits of the 0.10.0 release (recipe bump, audit
+    mirror) and the sam-tagger docs commit are local only — the channel
+    package was built from the local recipe.
+33. M: the speed and memory figures of the 0.10.0 release notes (43 min,
+    4.3 GB) come from one clean run on a loaded machine — the same-day
+    subset ratio is 4.9.
+34. M: the pileup check of the installed 0.10.0 package covers the 1 %
+    subset (144,613 rows), not the full S34_1 BAM.
+35. L: the fresh-env check of 0.10.0 solved python 3.14 and polars 2.1.0 —
+    the test suite (223 tests) ran on python 3.13 and polars 1.43 only.
 
 ## limitation
 
@@ -114,3 +130,11 @@ author: "Yun Jiang"
 16. M: The record loop of the port was profiled on the subset only; the cost
     shares on the full BAM are estimates.
 17. M: BED mode ran on random BAMs only; the pipeline passes no BED.
+18. M: The 0.10.0 release covers the GitHub release and the sibio channel
+    only — not bioconda and not PyPI.
+19. M: The fresh-env check of 0.10.0 ran on this machine with the local
+    pixi; other clients and other pixi versions were not tested.
+20. M: The variant calling after the pileup was not run with 0.10.0; the
+    effect of the quality fix on the variant calls is unknown.
+21. L: The channel verification used `pixi search` and `mc`; anonymous HTTP
+    access to the channel was not tested.

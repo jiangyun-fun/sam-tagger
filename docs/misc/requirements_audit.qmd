@@ -1179,3 +1179,63 @@ with its own git repository and no environment:
 `/bioproj/t/20261126.agent.sam-tagger-pileup-port`. Git: commits `25b5eb6`,
 `f1f66dc`, `35f14ac`, `6f069f1`, `eb21c7c`, `c13b496` and the docs commit on
 `main`; not pushed.
+
+## release sam-tagger 0.10.0 and publish it to the sibio channel
+
+```
+level: high
+date: 2026-11-27
+cross-repo: /bioproj/tools/github/sam-tagger (primary), /bioproj/tools/github/conda-recipes, /bioproj/data/seaweedfs_0823
+```
+
+### description
+
+Cut sam-tagger 0.10.0 (pileup quality-index fix, BED scope fix, dense-array
+port) and publish the conda package to the local `sibio` channel, following
+the chain of the 0.9.0 release and the `publish-to-local-channel` skill: tag,
+GitHub release with curated notes, recipe bump, build, copy, index, upload,
+client verification.
+
+### result
+
+1. Released: tag `v0.10.0` on `6862453`, pushed with `main`; the release
+   workflow (run 45929247709) and CI (run 45929247772) succeeded.
+2. Released: GitHub release `v0.10.0` with sdist (220,933 bytes) and wheel
+   (46,485 bytes); curated notes installed with `gh release edit`.
+3. Verified: the sdist sha256 `e70b46f0…c5ed3` agrees on the asset digest,
+   the download, and the source URL.
+4. Updated: conda-recipes `meta.yaml` to 0.10.0 with `numpy >=2.0` (commit
+   `c8c72ef`, local).
+5. Built: `sam-tagger-0.10.0-py_0.conda` with seven run dependencies; the
+   package holds `stats/pileup_dense.py` and version 0.10.0.
+6. Published: the package to `s3://conda/sibio`; 144 remote objects equal
+   the local set after the upload; no object removed.
+7. Verified: `pixi search sam-tagger -c s3://conda/sibio` lists `0.10.0
+   py_0` with the seven dependencies.
+8. Verified: a fresh `pixi exec` env solved `sam-tagger==0.10.0`; the
+   installed pileup equals the validated subset output (144,613 rows).
+9. Found: the `seaweed-sibio` access key and secret key were printed into
+   the session transcript by a faulty redaction — rotate the `conda-mirror`
+   key.
+10. Created: the report of 20261127-105136 and the plan rewritten with the
+    verification.
+
+### change
+
+Files: created `docs/plans/20261127-103406_release-v0.10.0.plan.qmd` and
+`docs/plans/20261127-105136_release-v0.10.0.report.qmd` (rendered, HTML not
+committed); updated `pyproject.toml`, `pixi.toml`,
+`src/sam_tagger/__init__.py`, `docs/misc/requirements_audit.qmd`,
+`docs/misc/next_and_recommendation.qmd`, `docs/misc/caveat_and_limitation.qmd`.
+Other repositories: `/bioproj/tools/github/conda-recipes` —
+`recipes/sam-tagger/meta.yaml`, `build_output/noarch/sam-tagger-0.10.0-py_0.conda`,
+`docs/misc/requirements_audit.qmd`; `/bioproj/data/seaweedfs_0823` —
+`sibio-channel/sibio_local/noarch/sam-tagger-0.10.0-py_0.conda` and the
+reindexed channel files. Packages: none installed into a project; the check
+used a cached ephemeral `pixi exec` env
+(`/bioproj/tools/share/.cache/rattler/cache/cached-envs-v0/sam-tagger-b866c2a4e9e9364`).
+Environments: none new. Git: sam-tagger commits `2f5afa4`, `6862453` and tag
+`v0.10.0` pushed; the docs commit on `main` is local. conda-recipes commits
+`c8c72ef` and the audit commit on `main` are local. Project memory:
+`sibio-channel-publish.md` and `MEMORY.md` updated (channel workspace is now
+SeaweedFS). Scratch: `/tmp/samtagger_release_0.10.0/`.

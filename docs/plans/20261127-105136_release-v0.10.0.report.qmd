@@ -1,0 +1,353 @@
+---
+title: "Release v0.10.0 to the sibio channel — pileup quality fix and dense-array port"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+---
+
+## feature
+
+<!-- New capability this task added. -->
+
+### sam-tagger 0.10.0 resolves from the sibio channel
+
+```
+level: high
+```
+
+#### reason
+
+A fresh environment solved `sam-tagger==0.10.0` from the deployed channel, printed `0.10.0`, and reproduced the validated pileup output of the 1 % subset. The remote object matches the built package byte for byte.
+
+#### description
+
+```
+type: [statistic, text]
+```
+
+1. The GitHub release `v0.10.0` carries the sdist, the wheel, and curated notes.
+2. `sam-tagger-0.10.0-py_0.conda` is on sibio with seven run dependencies. `numpy >=2.0` is new against 0.9.0.
+3. Versions 0.2.0, 0.6.0, 0.7.0, 0.8.0, and 0.9.0 stay on the channel.
+
+#### before
+
+A consumer of the sibio channel could install sam-tagger 0.9.0 at most. The pileup of 0.9.0 reads base qualities at the wrong index and takes about 3 hours on the S34_1 `all` BAM.
+
+#### after
+
+A consumer can install `sam-tagger==0.10.0` from sibio and gets the corrected pileup quality filter and the dense-array pileup. 0.10.0 is the newest version on the channel.
+
+#### evidence
+
+```
+level: high
+type: [statistic, text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `pixi search sam-tagger -c s3://conda/sibio` → `sam-tagger-0.10.0-py_0`, `SHA256 f088de422e46b92c2b11805c6b5e528dc640beca3212d9bf011b477c5d9bede1`, dependencies `cyclopts >=3.0, loguru >=0.7, numpy >=2.0, polars >=1.0, pydantic >=2.0, pysam >=0.22, python >=3.13`.
+- Fresh env (`pixi exec`, channels conda-forge, bioconda, sibio): `sam-tagger --version` → `0.10.0`. The env's `conda-meta` holds `sam-tagger-0.10.0-py_0.json`.
+- Pileup from the fresh env on `refs1pct.bam` (1,014,154 records) with `--min-base-qual 20`: 144,613 rows, and `new.equals(ref)` → `True` against `/bioproj/t/20261126.agent.sam-tagger-pileup-port/out/refs1pct.final.fixed.parquet`.
+- `gh release view v0.10.0` → assets `sam_tagger-0.10.0.tar.gz` (220,933 bytes) and `sam_tagger-0.10.0-py3-none-any.whl` (46,485 bytes).
+
+:::
+
+## fix
+
+None
+
+## assumption
+
+<!-- Unverified premise the work depends on. -->
+
+### the known consumers pin sam-tagger by version
+
+```
+level: medium
+```
+
+#### reason
+
+The rolling state of this repo records that ecsngsqc and wps_1012 pin 0.8.x. No consumer manifest was read this turn, and other consumers are unknown.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The deploy adds one package and removes none, so a locked environment keeps its version.
+2. An environment that lists `sam-tagger` without a version pin moves to 0.10.0 on its next solve. Its pileup output then differs from 0.9.x and from 0.8.x.
+3. The test to confirm or refute: grep the consumer manifests for `sam-tagger` and read each pin.
+
+#### evidence
+
+```
+level: unknown
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+None
+
+:::
+
+## conclusion
+
+<!-- Interpreted claim: what we now know. -->
+
+### the release chain completed and each stage was verified against the deployed artifact
+
+```
+level: high
+```
+
+#### reason
+
+Every stage left a verifiable result this session: two successful workflow runs, one sdist hash that agrees three ways, one build summary, one mirror comparison, and a client resolution with an exact output check.
+
+#### description
+
+```
+type: [statistic, text]
+```
+
+1. Tag `v0.10.0` is an annotated tag on `6862453`, the `chore(release)` commit, the same placement as v0.9.0.
+2. The release workflow (run 45929247709) and CI on `main` (run 45929247772) both completed with `success`.
+3. The sdist sha256 agrees on GitHub's asset digest, the downloaded asset, and the source URL.
+4. The conda package carries version 0.10.0, `stats/pileup_dense.py`, and the seven run dependencies.
+5. After the upload, the remote object set equals the local file set: 144 objects.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `gh run watch 45929247709 --exit-status` → rc 0. Run 45929247772 → `success`.
+- `sha256sum` of the downloaded asset, `curl -fsSL <source url> | sha256sum`, and the asset `digest` field all give `e70b46f0d1c162ec1bd0d357b2f0885061beafdab27fe36733fbb081ff4c5ed3`.
+- `build-linux` final line: `Done. fmt=auto built=1 skipped=0 failed=0; artifacts under 'build_output/'.`
+- `info/index.json` of the unpacked package: `sam-tagger 0.10.0 py_0`, `noarch: python`, `depends` with seven entries.
+- `mc ls --recursive --json seaweed-sibio/conda/sibio/` after the upload → `remote objects: 144 | local files: 144 | common: 144 | size differs: 0 | remote-only: 0 | local-only: 0`.
+
+:::
+
+## observation
+
+<!-- What was noticed in data or behavior, without interpretation. -->
+
+### the mirror added one object and replaced five index files
+
+```
+level: high
+```
+
+#### reason
+
+The comparison used exact set logic on a fresh remote listing and a local walk, before and after the upload. Both counts reconcile.
+
+#### description
+
+```
+type: [table, statistic]
+```
+
+| Moment | Remote objects | Local files | Remote-only | Local-only |
+|---|---|---|---|---|
+| before the copy | 143 | 143 | 0 | 0 |
+| after the copy and the index | 143 | 144 | 0 | 1 |
+| after the upload | 144 | 144 | 0 | 0 |
+
+1. The local-only file was `noarch/sam-tagger-0.10.0-py_0.conda` (45,254 bytes).
+2. The index step changed five `noarch` files: `.cache/cache.db`, `current_repodata.json`, `index.html`, `repodata.json`, and `repodata_from_packages.json`.
+3. `mc mirror` transferred 663.28 KiB and removed no object.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `mc ls --recursive --json seaweed-sibio/conda/sibio/`, parsed with `/tmp/samtagger_release_0.10.0/compare_sets.py`.
+- Upload log: `Total 663.28 KiB | Transferred 663.28 KiB | 00m00s | 8.85 MiB/s` and `Channel deployed: 119 packages in s3://conda/sibio (via mc alias seaweed-sibio)`.
+
+:::
+
+### the fresh environment solved newer packages than the repository environment
+
+```
+level: high
+```
+
+#### reason
+
+The package records of the fresh environment were listed this session. The repository versions come from an import in the repository environment.
+
+#### description
+
+```
+type: [table, text]
+```
+
+| Package | Repository env (the test suite ran here) | Fresh env from sibio |
+|---|---|---|
+| python | 3.13.14 | 3.14.10 |
+| pysam | 0.24.0 | 0.24.1 |
+| polars | 1.43.2 | 2.1.0 |
+| numpy | 2.5.5 | 2.5.5 |
+
+1. The installed package gave the same 144,613 rows as the repository run on the subset.
+2. The test suite of the repository (223 tests) ran in the repository environment only.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `ls <prefix>/conda-meta | grep -E '^(sam-tagger|numpy|pysam|polars|python)-[0-9]'` → `numpy-2.5.5`, `polars-2.1.0`, `pysam-0.24.1`, `python-3.14.10`, `sam-tagger-0.10.0-py_0`.
+- Repository env: `python 3.13.14 | pysam 0.24.0 | polars 1.43.2 | numpy 2.5.5`.
+
+:::
+
+## process
+
+<!-- Audit of a significant action or decision between plan and report. -->
+
+### printed the access key and the secret key of the channel alias into the session transcript
+
+```
+status: wrong
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. I ran `mc alias ls seaweed-sibio` through a `sed` redaction whose pattern matched only the key labels, so the two key values appeared in clear text in this session.
+2. The listing was not needed for the release: the deploy script checks the alias itself with the output discarded.
+3. The better action: never print `mc alias ls`. Check an alias with `mc alias ls <alias> >/dev/null`, as the deploy script does.
+4. I told the user in the same turn and recommended rotating the `conda-mirror` key.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- The user was told in the reply of this session. The key values are not repeated in any file of this repository.
+
+:::
+
+### assumed that the mc listing keys carry the listed prefix
+
+```
+status: wrong
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The first comparison script stripped `conda/sibio/` from every key. `mc ls --json` reports keys relative to the listed prefix, so the script stopped at the first key, `linux-64/.cache/cache.db`.
+2. The 0.9.0 release made the same mistake in the other direction, and the lesson was not written into the publish skill.
+3. The better action: read one JSON line of the listing before the parser is written, and record the key format in the publish skill.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- First run: `unexpected key outside conda/sibio: linux-64/.cache/cache.db` (exit 1).
+- Rerun after the fix: `remote objects: 143 | local files: 143 | common: 143`.
+
+:::
+
+## change
+
+<!-- File, git, pixi, and env mutations made. -->
+
+### files, commits, release, and channel mutations for v0.10.0
+
+```
+level: high
+```
+
+#### reason
+
+Each row is a commit hash, a ref, a workflow run, or a channel object observed this session.
+
+#### description
+
+```
+type: [table, text]
+```
+
+| Target | Mutation |
+|---|---|
+| sam-tagger | `2f5afa4` — `docs: plan for the v0.10.0 release` (pushed) |
+| sam-tagger | `6862453` — `chore(release): bump version to 0.10.0` in `pyproject.toml`, `pixi.toml`, `src/sam_tagger/__init__.py` (pushed) |
+| sam-tagger | annotated tag `v0.10.0` at `6862453`, pushed atomically with `main` |
+| GitHub release | `v0.10.0` with sdist, wheel, and curated notes (`gh release edit`) |
+| conda-recipes | `c8c72ef` — `chore: bump sam-tagger to 0.10.0` (local) |
+| conda-recipes | audit mirror entry in `docs/misc/requirements_audit.qmd` (local) |
+| conda-recipes | build output `build_output/noarch/sam-tagger-0.10.0-py_0.conda`, reindexed `build_output` (not tracked) |
+| sibio channel | added `noarch/sam-tagger-0.10.0-py_0.conda`, reindexed, mirrored to `s3://conda/sibio` |
+| sam-tagger docs | this report, the rewritten plan, `docs/misc/*` |
+| scratch | `/tmp/samtagger_release_0.10.0/` — notes, sdist, unpacked package, logs, comparison script, fresh-env output |
+| project memory | `sibio-channel-publish.md` and `MEMORY.md` now name the SeaweedFS channel workspace |
+
+1. The index step regenerated the channel index files under `/bioproj/data/seaweedfs_0823/sibio-channel/sibio_local/`.
+2. No remote object was removed from the channel.
+3. No package or environment was added to a project. The fresh-env check used a cached ephemeral `pixi exec` environment.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `git push --atomic origin main v0.10.0` → `18f6d0f..6862453  main -> main` and `* [new tag]  v0.10.0 -> v0.10.0`.
+- `cp -v` of the package to the channel directory, then `sha256sum` of both files → `f088de422e46b92c2b11805c6b5e528dc640beca3212d9bf011b477c5d9bede1`.
+- The remote `repodata.json` lists `sam-tagger-0.10.0-py_0.conda` with the same sha256.
+
+:::
+
+## other
+
+None
