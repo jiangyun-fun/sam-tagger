@@ -322,16 +322,18 @@ type: [table, text]
 | sam-tagger | annotated tag `v0.10.0` at `6862453`, pushed atomically with `main` |
 | GitHub release | `v0.10.0` with sdist, wheel, and curated notes (`gh release edit`) |
 | conda-recipes | `c8c72ef` — `chore: bump sam-tagger to 0.10.0` (local) |
-| conda-recipes | audit mirror entry in `docs/misc/requirements_audit.qmd` (local) |
+| conda-recipes | `19a2607` — `docs: audit mirror — sam-tagger 0.10.0 publish (c8c72ef)` (local) |
 | conda-recipes | build output `build_output/noarch/sam-tagger-0.10.0-py_0.conda`, reindexed `build_output` (not tracked) |
+| seaweedfs_0823 | `c4afe01` — `chore: index sam-tagger 0.10.0 in the sibio channel`: seven index files and the audit mirror (the repo has no remote) |
 | sibio channel | added `noarch/sam-tagger-0.10.0-py_0.conda`, reindexed, mirrored to `s3://conda/sibio` |
-| sam-tagger docs | this report, the rewritten plan, `docs/misc/*` |
+| sam-tagger docs | this report, the rewritten plan, `docs/misc/*` (local) |
 | scratch | `/tmp/samtagger_release_0.10.0/` — notes, sdist, unpacked package, logs, comparison script, fresh-env output |
 | project memory | `sibio-channel-publish.md` and `MEMORY.md` now name the SeaweedFS channel workspace |
 
-1. The index step regenerated the channel index files under `/bioproj/data/seaweedfs_0823/sibio-channel/sibio_local/`.
-2. No remote object was removed from the channel.
-3. No package or environment was added to a project. The fresh-env check used a cached ephemeral `pixi exec` environment.
+1. The index step regenerated the channel index files under `/bioproj/data/seaweedfs_0823/sibio-channel/sibio_local/`. The commit `c4afe01` holds them.
+2. The package file is ignored by git in that repository, as the other channel packages.
+3. No remote object was removed from the channel.
+4. No package or environment was added to a project. The fresh-env check used a cached ephemeral `pixi exec` environment.
 
 #### evidence
 

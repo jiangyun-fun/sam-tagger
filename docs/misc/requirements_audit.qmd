@@ -1235,7 +1235,8 @@ reindexed channel files. Packages: none installed into a project; the check
 used a cached ephemeral `pixi exec` env
 (`/bioproj/tools/share/.cache/rattler/cache/cached-envs-v0/sam-tagger-b866c2a4e9e9364`).
 Environments: none new. Git: sam-tagger commits `2f5afa4`, `6862453` and tag
-`v0.10.0` pushed; the docs commit on `main` is local. conda-recipes commits
-`c8c72ef` and the audit commit on `main` are local. Project memory:
+`v0.10.0` pushed; the docs commits on `main` are local. conda-recipes commits
+`c8c72ef` and `19a2607` on `main` are local. seaweedfs_0823 commit `c4afe01`
+(index files and audit mirror; the repo has no remote). Project memory:
 `sibio-channel-publish.md` and `MEMORY.md` updated (channel workspace is now
 SeaweedFS). Scratch: `/tmp/samtagger_release_0.10.0/`.
