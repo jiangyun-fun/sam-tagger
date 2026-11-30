@@ -1277,3 +1277,56 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 Scratch outside the repositories: created `/tmp/samtagger_release_0.10.0/leak_scan*.py`
 and three SeaweedFS reference copies in the same directory. Packages: none.
 Environments: none. Git: one docs commit on `main`, local.
+
+## expire the key rotation and mc decision items of the rolling list
+
+```
+level: low
+date: 2026-11-30
+```
+
+### description
+
+Remove two open items from the rolling `next` list at the user's request:
+the rotation of the `conda-mirror` key and the decision whether
+`deploy_conda_channel.sh` and the publish skill drop `mc`.
+
+### result
+
+1. Updated: `docs/misc/next_and_recommendation.qmd` — `next` holds seven
+   items; the recommendation list is unchanged.
+2. Verified: the leaked pair is still the active `conda-mirror` key on
+   2026-11-30 (`deploy/s3.json`, the `mc` alias, two `~/.aws` profiles).
+
+### change
+
+Files: updated `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/requirements_audit.qmd`.
+Packages: none. Environments: none. Git: one docs commit on `main`, local.
+
+## explain the alt-read figure of the S34_1 item
+
+```
+level: low
+date: 2026-11-30
+```
+
+### description
+
+Explain what "the `all` pileup keeps 65 % of its alt reads" means in the
+rolling item on the S34_1 pileups.
+
+### result
+
+1. Answered: the `all` pileup is the pileup of all records of the sample
+   (`*.all.pileup.parquet`); alt reads is the sum of `ad` over the rows
+   where `alt` differs from `ref`.
+2. Answered: that sum is 14,511,660 with the 0.10.0 filter against
+   22,192,079 in the 0.9.0 output (65.4 %); 3,649,942 rows disappear,
+   mostly substitutions seen in one read.
+3. Answered: the variant calling reads this pileup, so the item asks for a
+   comparison of the variant calls.
+
+### change
+
+None for this question; the commit of the expiring request covers the docs.

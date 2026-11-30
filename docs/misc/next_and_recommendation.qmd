@@ -5,30 +5,26 @@ author: "Yun Jiang"
 
 ## next
 
-1. H: rotate the `conda-mirror` key — it sits in clear text in three session
-   transcripts and one audit log, and it is still the active key.
-2. H: regenerate the S34_1 pileups of the current sample and compare the
+1. H: regenerate the S34_1 pileups of the current sample and compare the
    variant calls before and after the quality fix — the `all` pileup keeps
    65 % of its alt reads.
-3. M: decide whether `deploy_conda_channel.sh` and the publish skill drop
-   `mc` — the MinIO client is archived upstream.
-4. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
+2. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-5. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
+3. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
    `amplification_primer_*_seq` columns from the generated config (rename to
    `amp_primer_*` in the same change) and pass `--fasta` to the AP rules (S31
    annotate + any qc-summary call).
-6. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
+4. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
    `--fasta`, migrate qc-summary `_pct` column reads to `_rate`, and switch the
    S37_1 explicit-flags workaround to `--prefix`.
-7. M: pin the suite invocation to the dev env (or add pytest to the default
+5. M: pin the suite invocation to the dev env (or add pytest to the default
    env) — bare `pixi run test` resolves pytest from the global pixi bin and
    fails at collection.
-8. M: decide whether supplementary (0x800) records count in read-level
+6. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-9. L: push the 0.10.0 docs commits of sam-tagger and the two conda-recipes
+7. L: push the local docs commits of sam-tagger and the two conda-recipes
    commits (recipe bump, audit mirror) — all are local only.
 
 ## recommendation
