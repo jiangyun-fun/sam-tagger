@@ -95,6 +95,13 @@ author: "Yun Jiang"
     subset (144,613 rows), not the full S34_1 BAM.
 35. L: the fresh-env check of 0.10.0 solved python 3.14 and polars 2.1.0 —
     the test suite (223 tests) ran on python 3.13 and polars 1.43 only.
+36. H: the `conda-mirror` key sits in clear text in three session transcripts
+    and in one `~/.claude/session-changes` log — it is still the active key
+    (identity with Admin to Delete on bucket `conda` only).
+37. M: deleting the local transcripts removes the on-disk copy only — each
+    of the three sessions also sent the text to its model provider.
+38. L: other machines were not searched for saved copies of the key — the
+    README names `deploy/.env` and two `~/.aws` profiles of this machine.
 
 ## limitation
 
@@ -138,3 +145,9 @@ author: "Yun Jiang"
     effect of the quality fix on the variant calls is unknown.
 21. L: The channel verification used `pixi search` and `mc`; anonymous HTTP
     access to the channel was not tested.
+22. M: The search for the leaked values used an exact match and printed
+    counts only; it did not read what the two earlier sessions did with the key.
+23. L: The `weed shell` commands were judged by their file names, not by
+    their help text.
+24. L: The AWS CLI replacement was not run against the channel; the
+    `--delete` behavior comes from the AWS CLI reference page.

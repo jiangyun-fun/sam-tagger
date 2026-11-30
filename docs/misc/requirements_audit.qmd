@@ -1240,3 +1240,40 @@ Environments: none new. Git: sam-tagger commits `2f5afa4`, `6862453` and tag
 (index files and audit mirror; the repo has no remote). Project memory:
 `sibio-channel-publish.md` and `MEMORY.md` updated (channel workspace is now
 SeaweedFS). Scratch: `/tmp/samtagger_release_0.10.0/`.
+
+## explain the key rotation note and assess replacing mc
+
+```
+level: medium
+date: 2026-11-30
+```
+
+### description
+
+Explain what the "rotate the conda-mirror key" note of the 0.10.0 release
+means, and say whether `mc` in the publish skill and in
+`deploy_conda_channel.sh` should be replaced now that MinIO is retired.
+
+### result
+
+1. Answered: `mc alias ls seaweed-sibio` printed the access key and the
+   secret key on 2026-11-27; my `sed` hid the two labels only.
+2. Verified: the pair sits in clear text in this session transcript, in two
+   earlier session transcripts and in one `~/.claude/session-changes` log;
+   in none of the docs, memory, scratch files or commits.
+3. Verified: the pair is still the active `conda-mirror` key in
+   `deploy/s3.json`, the `mc` alias and two `~/.aws` profiles; the identity
+   has Admin to Delete on bucket `conda` only.
+4. Answered: `mc` is a generic S3 client and worked against SeaweedFS; the
+   reason to replace it is that `minio/mc` is archived (last release
+   2025-08-13, equal to the installed binary).
+5. Recommended: `aws s3 sync --delete` — AWS CLI 2.24 is installed and the
+   `[default]` profile points at the endpoint; no change made.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/next_and_recommendation.qmd`, `docs/misc/caveat_and_limitation.qmd`.
+Scratch outside the repositories: created `/tmp/samtagger_release_0.10.0/leak_scan*.py`
+and three SeaweedFS reference copies in the same directory. Packages: none.
+Environments: none. Git: one docs commit on `main`, local.
