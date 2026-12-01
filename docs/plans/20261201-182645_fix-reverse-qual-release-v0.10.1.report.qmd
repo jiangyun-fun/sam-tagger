@@ -1,0 +1,430 @@
+---
+title: "Fix the reverse-strand quality index and release v0.10.1"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+---
+
+## feature
+
+None
+
+## fix
+
+### pileup reads the quality of the base itself for reverse-strand reads
+
+```
+level: high
+```
+
+#### reason
+
+A failing test on a committed alignment of minimap2 turned green with the change, and the installed package gives the corrected output.
+
+#### description
+
+```
+type: [statistic, text]
+```
+
+1. `aligned_qualities` in `src/sam_tagger/stats/pileup_dense.py` no longer reverses QUAL for `0x10` records. It skips the leading soft clip only, for both strands.
+2. The function lost its `is_reverse` parameter. The read strand still drives the split of `adf` and `adr`.
+3. The frozen oracle (`tests/pileup_oracle.py`) got the same correction, with a dated note in its docstring.
+4. The suite grew from 223 to 231 tests.
+
+#### before
+
+For a reverse-strand read, `pileup` tested the quality of the base at the mirrored position of the read. On the two-read alignment, 0.10.0 counted a base of quality 25 at `--min-base-qual 30` and dropped a base of quality 35.
+
+#### after
+
+For a reverse-strand read, `pileup` tests the quality of the counted base. On the same alignment, 0.10.1 drops the base of quality 25 and counts the base of quality 35. The output of BAMs without `0x10` records does not change.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- RED, before the fix: `tests/test_pileup_reverse_strand.py::test_pileup_reads_the_quality_of_the_base_itself[30-expected3]` → `assert [430] == [520]`.
+- GREEN, after the fix: `pixi run -e dev pytest -q` → `231 passed`.
+- Installed package, `sam-tagger pileup --input-bam aln.bam --min-base-qual 30` → one alt row: `{'pos': 520, 'ref': 'G', 'alt': 'C', 'adf': 0, 'adr': 1, 'ad': 1}`. The same command with 0.10.0 gave position 430.
+- `src/sam_tagger/stats/pileup_dense.py:107-113` after the change: `return qual[leading_soft_clip(cigartuples) :]`.
+
+:::
+
+### the tests encode the storage rule of SAM
+
+```
+level: high
+```
+
+#### reason
+
+The generator and the rewritten tests build records that pysam reads back with SEQ and QUAL aligned to CIGAR and cs, as an aligner writes them.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The random-read generator of `tests/test_pileup_differential.py` no longer reverse-complements SEQ and reverses QUAL for a reverse record. It sets the `0x10` flag only. The share of reverse records stays at one half.
+2. The hand-built test `test_pileup_quality_index_of_reverse_read` in `tests/test_stats.py` uses QUAL in reference order and checks that the read counts on the reverse strand. A second test covers a quality drop at the end of the read.
+3. The new `tests/test_pileup_reverse_strand.py` holds a committed alignment of minimap2 2.31 (`tests/data/reverse_qual/`: reference, FASTQ, SAM) with five thresholds, for the package and for the oracle.
+
+#### before
+
+The differential test compared two implementations that shared one wrong rule on records that no aligner writes. It passed and proved nothing for reverse reads.
+
+#### after
+
+The differential test compares the two implementations on records in the storage order of an aligner. The regression test decides the rule on a real alignment.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- Reviewer, on the fixture: `SEQ[79]=C, QUAL[79]= 25; SEQ[169]=C, QUAL[169]=35`. "The old rule read Q34/Q24 there."
+- Reviewer on the generator: "Before, SEQ was reverse-complemented and QUAL reversed while cs/CIGAR stayed in reference order — inconsistent, and both differential sides shared the wrong rule."
+
+:::
+
+## assumption
+
+### every aligner stores SEQ and QUAL of a reverse read in reference order
+
+```
+level: medium
+```
+
+#### reason
+
+The rule was shown on the output of minimap2 2.31 read by pysam 0.24.1. The SAM specification states the same, but it was not consulted in this task, and no other aligner was read.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The pipeline that consumes sam-tagger aligns with minimap2, the aligner of the test.
+2. The test to confirm or refute: read a reverse read from the output of another aligner (bwa-mem2, HISAT2) and compare `SEQ` with the cs or MD tag.
+
+#### evidence
+
+```
+level: unknown
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+None
+
+:::
+
+## conclusion
+
+### the release chain completed and each stage was verified against the deployed artifact
+
+```
+level: high
+```
+
+#### reason
+
+Every stage left a verifiable result this session: two successful workflow runs, one sdist hash that agrees three ways, one package inspection, one mirror comparison and a client resolution.
+
+#### description
+
+```
+type: [statistic, text]
+```
+
+1. Tag `v0.10.1` is an annotated tag on `c2bb20b`, the `chore(release)` commit.
+2. The release workflow (run 46623716667) and CI on `main` (run 46623717562) completed with `success`.
+3. The sdist sha256 agrees on GitHub's asset digest, the downloaded asset, and the source URL.
+4. The conda package carries version 0.10.1, the seven run dependencies of 0.10.0, and the corrected `aligned_qualities`.
+5. After the upload, the remote object set equals the local file set: 147 objects.
+6. The release push published 12 commits: the fix, the version bump and ten docs commits made between 2026-11-27 and 2026-12-01.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `git push --atomic origin main v0.10.1` → `6862453..c2bb20b  main -> main` and `* [new tag]  v0.10.1 -> v0.10.1`.
+- `sha256sum`, `curl -fsSL <source url> | sha256sum`, and the asset `digest` field all give `ff7d48b2373ce704f1fbd88ddc3eeadfb0c5fa2f6fd20537e0a8443df317a4fd`.
+- `info/index.json` of the package: `sam-tagger 0.10.1 py_0`, seven entries in `depends`.
+- `pixi search sam-tagger -c s3://conda/sibio` → `sam-tagger-0.10.1-py_0`, `SHA256 2fe5621259ac129a5fd0dbb1b3ace264924c31c7375e2a32b9fbd31aad539679`.
+
+:::
+
+### the pileup output does not change for BAMs without reverse-strand records
+
+```
+level: high
+```
+
+#### reason
+
+The repository code and the installed package both reproduce the validated output of the 0.10.0 code on the 1 % subset of the S34_1 sample.
+
+#### description
+
+```
+type: [statistic]
+```
+
+1. With the repository code after the fix, the pileup of `refs1pct.bam` (1,014,154 records) equals `refs1pct.final.fixed.parquet`: 144,613 rows, same schema, order and values.
+2. The installed 0.10.1 from sibio gives the same equality on the same subset.
+3. The two BAMs of the sample hold 0 records with `0x10`.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `check_equal.py` twice → `EQUAL: same schema, same order, same values`.
+- Subset runs: repository code 65 s wall and 40.2 s CPU; installed package 62 s wall and 40.6 s CPU.
+
+:::
+
+## observation
+
+### the first build stopped on a hash mismatch of the source download
+
+```
+level: high
+```
+
+#### reason
+
+The build log holds the message, and the source cache of conda-build holds no file of that attempt.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The first `pixi run build-linux sam-tagger` stopped with `SHA256 mismatch for sam_tagger-0.10.1.tar.gz: obtained '239bde2d…' != expected 'ff7d48b2…'`.
+2. A fresh `curl` of the source URL at the same time gave 240,530 bytes and the expected hash.
+3. The second run of the same command downloaded the source, kept it in the cache as `sam_tagger-0.10.1_ff7d48b237.tar.gz`, and built the package.
+4. The shell has proxy variables set; curl and conda-build use the same proxy.
+5. The content of the first download is unknown, because conda-build did not keep it.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `/tmp/samtagger_release_0.10.1/build.log` line 84 (the mismatch); `build2.log`: `Done. fmt=auto built=1 skipped=0 failed=0`.
+
+:::
+
+### the machine carried a load average near 37 during the release
+
+```
+level: high
+```
+
+#### reason
+
+`uptime` at the start of the task printed the load, and the wall time of the subset run is 1.6 times its CPU time.
+
+#### description
+
+```
+type: [statistic]
+```
+
+1. Load average at 17:59: `36.90, 38.16, 36.12` on 6 cores.
+2. The subset run took 65 s of wall time for 40 s of CPU time. The test suite took 21 s instead of 10 s.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `uptime` → `load average: 36.90, 38.16, 36.12`.
+
+:::
+
+## process
+
+### wrote the failing regression test before the fix
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The regression test ran first and failed on the two thresholds that separate the rules: 26 and 30.
+2. The fix then turned it green together with the other 226 tests.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- First run: `3 failed, 4 passed` with `assert [430] == [520]`.
+
+:::
+
+### ran the build command again after the hash mismatch instead of bypassing the check
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. I did not put the obtained hash into the recipe and did not skip the source check.
+2. I compared a fresh download with the expected hash and looked for a proxy setting that could change the download. Both downloads use the same proxy.
+3. The second run of the same command passed, and the source cache then held the file under the expected hash.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `curl … | sha256sum` → `ff7d48b2…7a4fd`, `http 200, 240530 bytes`.
+
+:::
+
+### had the fix reviewed before the commit
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The python-reviewer agent verified the fixture and the fix and approved. It found no other orientation by `is_reverse` in `src/`.
+2. It listed four low items: an unrealistic QUAL length in a unit test, the format of the new test file, a missing comment on a non-canonical clip order, and the docstring of the oracle. I applied all four.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- Review verdict: "Approve — no CRITICAL/HIGH issue; the fix is correct."
+
+:::
+
+## change
+
+### commits, release, package and channel mutations for v0.10.1
+
+```
+level: high
+```
+
+#### reason
+
+Each row is a commit hash, a ref, a workflow run or a channel object observed this session.
+
+#### description
+
+```
+type: [table, text]
+```
+
+| Target | Mutation |
+|---|---|
+| sam-tagger | `42a7731` — `docs: plan for the reverse-strand fix and the v0.10.1 release` (pushed) |
+| sam-tagger | `e7f70e1` — `fix: read the pileup quality of the base itself for reverse-strand reads` (pushed) |
+| sam-tagger | `c2bb20b` — `chore(release): bump version to 0.10.1` (pushed) |
+| sam-tagger | annotated tag `v0.10.1` at `c2bb20b`, pushed atomically with `main` (12 commits) |
+| GitHub release | `v0.10.1` with sdist, wheel, and curated notes (`gh release edit`) |
+| conda-recipes | `c8f1e6a` — `chore: bump sam-tagger to 0.10.1` (local) |
+| conda-recipes | `189d576` — `docs: audit mirror — sam-tagger 0.10.1 publish (c8f1e6a)` (local) |
+| conda-recipes | build output `build_output/noarch/sam-tagger-0.10.1-py_0.conda` (not tracked) |
+| seaweedfs_0823 | `2aabeb4` — `chore: index sam-tagger 0.10.1 in the sibio channel` (no remote) |
+| sibio channel | added `noarch/sam-tagger-0.10.1-py_0.conda`, reindexed, mirrored to `s3://conda/sibio` |
+| sam-tagger docs | this report, the rewritten plan, `docs/misc/*` (local) |
+| scratch | `/tmp/samtagger_release_0.10.1/` — notes, sdist, unpacked package, build and upload logs, fresh-env outputs |
+| project memory | the note on the defect now says fixed in 0.10.1 |
+
+1. The fresh-env check used the cached ephemeral `pixi exec` env `/bioproj/tools/share/.cache/rattler/cache/cached-envs-v0/sam-tagger-d9fcbbc95f56d0b5` (python 3.14.10, pysam 0.24.1, polars 2.2.0, numpy 2.5.5).
+2. No remote object was removed from the channel.
+3. The pipeline workspace of the analysis record, the ecsngsqc workflow and its env pin did not change.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `mc mirror` summary: `Total 682.85 KiB | Transferred 682.85 KiB` and `Channel deployed: 122 packages in s3://conda/sibio`.
+- Object sets after the upload: `remote objects: 147 | local files: 147 | common: 147 | size differs: 0 | remote-only: 0 | local-only: 0`.
+
+:::
+
+## other
+
+None

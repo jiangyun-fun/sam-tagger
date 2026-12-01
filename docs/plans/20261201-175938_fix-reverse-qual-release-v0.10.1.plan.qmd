@@ -50,16 +50,25 @@ to GitHub and to the sibio channel.
 
 1. Pre-flight: clean tree, origin not moved, no `v0.10.1`.
 2. RED: a regression test on a committed alignment of minimap2
-   (`tests/data/reverse_qual/`), a rewritten reverse test, a corrected
-   generator.
+   (`tests/data/reverse_qual/`); it failed on the two thresholds that
+   separate the rules.
 3. GREEN: drop the reversal in `pileup_dense.py`, `pileup_stats.py` and the
-   oracle.
-4. Gates: lint, type check and the test suite in the dev env.
-5. Regression on real data: the 1 % subset must equal the output of the
-   0.10.0 code.
-6. Code review, then the fix commit.
-7. Release chain as for 0.10.0.
-8. Report, plan rewrite, audit, rolling state, caveats, memory.
+   oracle; rewrite the reverse test; build reverse records of the random
+   BAMs in reference order.
+4. Gates: lint, type check and the test suite in the dev env (231 tests).
+5. Regression on real data: the 1 % subset equals the output of the 0.10.0
+   code.
+6. Code review (approved, four low items applied), then the fix commit
+   `e7f70e1`.
+7. Version bump `c2bb20b`, tag `v0.10.1`, atomic push of `main` and the tag
+   (12 commits), release workflow and CI, curated notes, sdist sha256.
+8. Recipe bump `c8f1e6a` in conda-recipes; the first build stopped on a
+   hash mismatch of one source download, the second run built the package.
+9. Copy, index, comparison of the object sets (no remote-only object),
+   upload.
+10. Client verification: `pixi search`, remote repodata, fresh `pixi exec`
+    env on the reproduction alignment and on the 1 % subset.
+11. Report, plan rewrite, audit, rolling state, caveats, memory.
 
 ## risks
 
@@ -72,4 +81,21 @@ to GitHub and to the sibio channel.
 
 ## verification
 
-To be filled after the release.
+1. The regression test failed before the fix (`assert [430] == [520]`) and
+   passes after it; 231 tests pass; lint and type check are clean.
+2. The pileup of the 1 % subset equals the output of the 0.10.0 code, with
+   the repository code and with the installed package (144,613 rows).
+3. The release run 46623716667 and the CI run 46623717562 ended with
+   `success`.
+4. The sdist sha256 `ff7d48b2…7a4fd` agrees on the GitHub asset digest,
+   the downloaded asset and the source URL.
+5. The package `sam-tagger-0.10.1-py_0.conda` (sha256 `2fe56212…9679`)
+   lists seven run dependencies, holds version 0.10.1 and the corrected
+   `aligned_qualities`.
+6. The remote object set equals the local file set after the upload: 147
+   objects.
+7. A fresh `pixi exec` env solved `sam-tagger==0.10.1` from sibio. On the
+   reproduction alignment at `--min-base-qual 30` it counts position 520
+   and not position 430.
+
+Details and evidence: `docs/plans/20261201-182645_fix-reverse-qual-release-v0.10.1.report.qmd`.

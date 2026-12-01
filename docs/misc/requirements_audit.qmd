@@ -1447,3 +1447,64 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 created `.claude/scheduled_tasks.json` (durable job file, excluded from git
 by `.git/info/exclude`). Packages: none. Environments: none. Git: two docs
 commits on `main`, local.
+
+## fix the reverse-strand quality index and release 0.10.1
+
+```
+level: high
+date: 2026-12-01
+cross-repo: /bioproj/tools/github/sam-tagger (primary), /bioproj/tools/github/conda-recipes, /bioproj/data/seaweedfs_0823
+```
+
+### description
+
+Carry out the scheduled one-shot task of 18:00: correct the quality index of
+`sam-tagger pileup` for reverse-strand records, correct the tests that encoded
+the wrong rule, and release 0.10.1 to GitHub and to the sibio channel.
+
+### result
+
+1. Fixed: `aligned_qualities` and the frozen oracle no longer reverse QUAL
+   for `0x10` records — commit `e7f70e1`.
+2. Fixed: the random-read generator builds reverse records in reference
+   order; the hand-built reverse test is rewritten; a regression test on a
+   committed minimap2 alignment decides the rule.
+3. Verified: the regression test failed before the fix (`[430]` against
+   `[520]`); 231 tests pass; lint and type check are clean.
+4. Verified: the 1 % subset equals the output of the 0.10.0 code, with the
+   repository code and with the installed package (144,613 rows).
+5. Released: tag `v0.10.1` on `c2bb20b`; 12 commits pushed atomically; the
+   release run 46623716667 and CI run 46623717562 succeeded; curated notes
+   installed.
+6. Published: `sam-tagger-0.10.1-py_0.conda` to `s3://conda/sibio`; 147
+   remote objects equal the local set after the upload.
+7. Verified: `pixi search` lists `0.10.1 py_0`; a fresh `pixi exec` env
+   gives the corrected pileup on the reproduction alignment.
+8. Found: the first conda build stopped on a hash mismatch of one source
+   download; the second run of the same command built the package.
+9. Created: the report of 20261201-182645, the plan rewritten, the rolling
+   state; the note on the defect in the project memory now says fixed.
+
+### change
+
+Files: created `docs/plans/20261201-175938_fix-reverse-qual-release-v0.10.1.plan.qmd`,
+`docs/plans/20261201-182645_fix-reverse-qual-release-v0.10.1.report.qmd`
+(rendered, HTML not committed), `tests/test_pileup_reverse_strand.py`,
+`tests/data/reverse_qual/{ref.fa,reads.fq,aln.sam}`; updated
+`src/sam_tagger/stats/pileup_dense.py`, `src/sam_tagger/stats/pileup_stats.py`,
+`tests/pileup_oracle.py`, `tests/test_pileup_differential.py`,
+`tests/test_stats.py`, `docs/usage.qmd`, `pyproject.toml`, `pixi.toml`,
+`src/sam_tagger/__init__.py`, `docs/misc/requirements_audit.qmd`,
+`docs/misc/next_and_recommendation.qmd`, `docs/misc/caveat_and_limitation.qmd`.
+Other repositories: `/bioproj/tools/github/conda-recipes` —
+`recipes/sam-tagger/meta.yaml`, `build_output/noarch/sam-tagger-0.10.1-py_0.conda`
+(not tracked), `docs/misc/requirements_audit.qmd`; `/bioproj/data/seaweedfs_0823`
+— `sibio-channel/sibio_local/noarch/sam-tagger-0.10.1-py_0.conda` (ignored) and
+the reindexed channel files. Packages: none installed into a project; the check
+used the cached ephemeral `pixi exec` env
+`/bioproj/tools/share/.cache/rattler/cache/cached-envs-v0/sam-tagger-d9fcbbc95f56d0b5`.
+Environments: none new. Git: sam-tagger commits `42a7731`, `e7f70e1`,
+`c2bb20b` and tag `v0.10.1` pushed (12 commits with the earlier docs commits);
+the report commit on `main` is local. conda-recipes `c8f1e6a`, `189d576` local.
+seaweedfs_0823 `2aabeb4` (no remote). Project memory: the note on the defect
+updated. Scratch: `/tmp/samtagger_release_0.10.1/`.

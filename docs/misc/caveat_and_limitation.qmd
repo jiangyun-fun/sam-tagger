@@ -138,6 +138,15 @@ author: "Yun Jiang"
     2026-12-01, plus the commits of the afternoon).
 51. M: if the session was restarted before 18:00, the cron runs without
     this conversation — the brief in the prompt is self-contained.
+52. H: pileups that 0.10.0 made from BAMs with `0x10` records are wrong —
+    compute them again with 0.10.1; pileups of BAMs without such records
+    stay valid.
+53. M: the storage rule was shown with the output of minimap2 2.31 read by
+    pysam 0.24.1; other aligners and pysam versions were not tested.
+54. L: the cause of the hash mismatch in the first build of 0.10.1 is
+    unknown — conda-build did not keep that download.
+55. M: the report commit of the 0.10.1 release stays local; the release
+    push published everything before it.
 
 ## limitation
 
@@ -206,3 +215,7 @@ author: "Yun Jiang"
     pysam 0.24.1 only; other aligners and pysam versions were not tested.
 33. M: The cron prompt of 2026-12-01 was not dry-run; its fixture step needs
     `pixi exec --spec minimap2` to solve at run time.
+34. M: The 0.10.1 release reran the pileup on the 1 % subset only, not on
+    the full BAMs of the S34_1 sample.
+35. L: The `0x10` path was tested on a two-read alignment and on random
+    records, not on a real paired-end BAM.
