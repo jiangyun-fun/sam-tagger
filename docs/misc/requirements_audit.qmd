@@ -1361,3 +1361,55 @@ compare the variant calls" would be, without doing it.
 Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/caveat_and_limitation.qmd`. Packages: none. Environments: none.
 Git: one docs commit on `main`, local.
+
+## compare the S34_1 variant calls before and after the quality fix
+
+```
+level: high
+date: 2026-12-01
+```
+
+### description
+
+Carry out the rolling item: regenerate the two S34_1 pileups of the ecsngsqc
+sample GO11-poolA-2_1 with sam-tagger 0.10.0, run the variant filter of the
+pipeline on the old and the new pileups, compare the variant tables, and
+explain the differences.
+
+### result
+
+1. Implemented: the scratch workspace
+   `/bioproj/t/20261201.agent.sam-tagger-variant-compare` with sam-tagger
+   0.10.0 from sibio, the recorded S34_1 command lines, the unchanged
+   `filter_variants.py`, a comparison script with a self-test and a recount
+   spot-check.
+2. Verified: both new pileups equal the full outputs of 2026-11-26
+   (14,373,589 and 14,366,165 rows); the control equals the stored S34_2
+   tables.
+3. Answered: the variant table of `all` shrinks from 62,226 to 45,439 rows;
+   17,189 rows are lost and 402 are gained; every row with `alt = N`
+   disappears (7,508 rows, 91,684 reads).
+4. Answered: the lost variants rest on bases below quality 20 — of 508 alt
+   reads at 20 lost keys, 12 pass the true rule; 97 % of the reads carry a
+   9-base leading soft clip.
+5. Found: sam-tagger 0.10.0 reads the quality of the mirrored base for
+   reverse-strand records; shown with the output of minimap2; not in this
+   sample (0 records with `0x10`).
+6. Fixed: four findings of the code review in the scratch scripts.
+7. Created: the report of 20261201-122135, the plan rewritten, the rolling
+   state.
+
+### change
+
+Files: created `docs/plans/20261201-111534_s34-variant-compare.plan.qmd` and
+`docs/plans/20261201-122135_s34-variant-compare.report.qmd` (rendered, HTML
+not committed); updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/next_and_recommendation.qmd`, `docs/misc/caveat_and_limitation.qmd`.
+Scratch directory with its own git repository:
+`/bioproj/t/20261201.agent.sam-tagger-variant-compare` (commits `078c9ef`,
+`a141a4b`, `2da8772`; pileups and tables not committed). Packages: sam-tagger
+0.10.0, samtools 1.23.1, polars 2.2.0, pysam 0.24.1, numpy 2.5.5, python
+3.14.10 → pixi env `default` of that scratch directory; minimap2 2.31 → a
+cached ephemeral `pixi exec` env. Environments: new pixi env
+`/bioproj/t/20261201.agent.sam-tagger-variant-compare/.pixi/envs/default`.
+Git: sam-tagger commits `0eb8eb8` and the docs commit on `main`, local.

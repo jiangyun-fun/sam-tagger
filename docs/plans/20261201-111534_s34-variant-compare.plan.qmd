@@ -51,18 +51,23 @@ sam-tagger 0.10.0 instead of 0.8.0, and explain each difference.
 
 ## steps
 
-1. Pre-flight: load, memory, disk, input files, earlier outputs.
-2. Create the scratch directory, the git repository and the pixi workspace.
-3. Start the two pileup runs at one time under `/usr/bin/time -v`.
-4. Meanwhile: copy the two pipeline scripts, run the control on the old
-   pileups, write and self-test the comparison script and the spot-check
-   script.
-5. Check the new pileups against the full outputs of 2026-11-26 (exact).
-6. Run the filter on the new pileups.
-7. Compare the variant tables; write the tables and the summary.
-8. Spot-check lost variants in the BAM.
-9. Write the report, rewrite the plan, update the audit and the rolling
-   state.
+1. Pre-flight: load 11 to 15 on 6 cores, 393 GB of memory free, the inputs
+   and the outputs of 2026-11-26 in place.
+2. Scratch directory with a git repository and a pixi workspace
+   (sam-tagger 0.10.0 from sibio, samtools, polars).
+3. Control: the unchanged `filter_variants.py` reproduced the stored S34_2
+   tables of both BAMs.
+4. The two pileup runs at one time under `/usr/bin/time -v`: 55 min each.
+5. Meanwhile: the comparison script with a synthetic self-test, the
+   recount spot-check validated on 40 keys of the old table, a review by
+   the python-reviewer agent, four fixes.
+6. Side check with the output of minimap2: the rule of 0.10.0 for `0x10`
+   records reads the quality of the mirrored base.
+7. Equality check against the outputs of 2026-11-26, the filter on the new
+   pileups, the comparison per `bam_status`, the spot-check of lost and
+   kept keys, the reads at two positions, a sample of the leading soft
+   clip.
+8. Report, rolling state, audit, caveats.
 
 ## risks
 
@@ -79,4 +84,14 @@ sam-tagger 0.10.0 instead of 0.8.0, and explain each difference.
 
 ## verification
 
-To be filled after the comparison.
+1. Both new pileups equal the full outputs of 2026-11-26: 14,373,589 and
+   14,366,165 rows.
+2. The control equals the stored S34_2 tables: 62,226 and 62,079 rows.
+3. The recount reproduces the `ad` of the old and of the new pileup for
+   every sampled key.
+4. The variant table of `all` shrinks from 62,226 to 45,439 rows. Every row
+   with `alt = N` disappears.
+5. Of 508 alt reads at 20 lost keys, 12 pass the true quality rule. All
+   210 alt reads at 20 kept keys pass it.
+
+Details and evidence: `docs/plans/20261201-122135_s34-variant-compare.report.qmd`.

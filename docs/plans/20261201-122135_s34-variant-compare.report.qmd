@@ -1,0 +1,674 @@
+---
+title: "S34_1 variant comparison: sam-tagger 0.8.0 against 0.10.0 on GO11-poolA-2_1"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+---
+
+## feature
+
+None
+
+## fix
+
+None
+
+## assumption
+
+<!-- Unverified premise the work depends on. -->
+
+### the stored outputs of 2026-11-18 are the valid baseline
+
+```
+level: high
+```
+
+#### reason
+
+The control reproduced the stored S34_2 tables row for row, and an earlier run reproduced the stored pileups with the quality index of 0.9.0.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The run of 2026-11-18 pinned sam-tagger 0.8.0.
+2. The unchanged `filter_variants.py` in the scratch env gave the stored S34_2 tables of both BAMs: 62,226 rows for `all` and 62,079 rows for `ap_both`.
+3. On 2026-11-26 the pileup of the 0.9.0 quality index reproduced the stored 0.8.0 pileups on both BAMs. "Before the fix" is therefore unambiguous.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `pixi run check-equal out/…all.old.variants.filtered.parquet <stored S34_2 all>` → `EQUAL: same schema, same order, same values`. The same line for `ap_both`.
+- Report `20261126-125010_pileup-fix-and-speedup.report.qmd`, item "the port keeps the 0.9.0 output on the full data".
+
+:::
+
+### the sampled keys stand for their sets
+
+```
+level: medium
+```
+
+#### reason
+
+The recount covers 20 keys per set, chosen by a seeded shuffle. The counts reconcile with both pileups, but the sets hold 17,189 and 45,037 rows.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The recount covers about 0.1 % of the lost keys and of the kept keys.
+2. The test to confirm or refute: recount every lost key with an old `ad` of 10 or more. That set has 371 keys without `alt = N`.
+
+#### evidence
+
+```
+level: unknown
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+None
+
+:::
+
+### other samples of the pipeline hold no reverse-strand record either
+
+```
+level: unknown
+```
+
+#### reason
+
+Only the two BAMs of this sample were counted. No other sample was read.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The two BAMs of this sample hold 0 records with flag `0x10`.
+2. The defect of 0.10.0 for reverse-strand records does not reach this sample.
+3. The test to confirm or refute: `samtools view -c -f 16` on the BAMs of other samples.
+
+#### evidence
+
+```
+level: unknown
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+None
+
+:::
+
+## conclusion
+
+<!-- Interpreted claim: what we now know. -->
+
+### the variant table of the sample shrinks by 27 % and every row with alt N disappears
+
+```
+level: high
+```
+
+#### reason
+
+The new pileups equal the outputs of the validated code, and the unchanged filter script produced both tables.
+
+#### description
+
+```
+type: [table, statistic]
+```
+
+| Quantity | `all`, 0.8.0 | `all`, 0.10.0 | `ap_both`, 0.8.0 | `ap_both`, 0.10.0 |
+|---|---|---|---|---|
+| pileup rows | 18,003,654 | 14,373,589 | 17,977,715 | 14,366,165 |
+| alt reads in the pileup | 22,192,079 | 14,511,660 | 22,107,675 | 14,498,725 |
+| rows of the variant table (af ≥ 1 %) | 62,226 | 45,439 | 62,079 | 45,426 |
+| alt reads in the variant table | 980,840 | 854,161 | 980,425 | 853,920 |
+| rows with `alt = N` | 7,508 | 0 | 7,482 | 0 |
+| rows flagged `low_ad` | 30,910 | 16,280 | 30,774 | 16,264 |
+| rows flagged `low_dp` | 1,020 | 543 | 1,019 | 542 |
+| rows flagged `strand_bias` | 61,206 | 44,896 | 61,060 | 44,884 |
+| rows with `filter = PASS` | 0 | 0 | 0 | 0 |
+
+1. The table loses 27 % of its rows but 13 % of its alt reads. Most lost rows had thin support.
+2. Of the 17,189 lost rows of `all`, 16,132 left the pileup and 1,057 fell below af 1 %.
+3. 14,891 lost rows carried the flag `low_ad` before. 2,296 lost rows had `ad` of 3 or more and `dp` of 10 or more.
+4. 1,198 lost rows had an old `ad` of 10 or more: 827 with `alt = N` and 371 without. 108 of the 371 had an `ad` of 50 or more.
+5. 402 rows are gained: 321 crossed af 1 % and 81 were absent from the old pileup.
+6. `ap_both` behaves the same within a few rows.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `compare_variants.py --bam-status all` → `{"old": 62226, "new": 45439, "kept": 45037, "lost": 17189, "gained": 402}`, `lost: {'af_below': 1057, 'row_gone': 16132}`, `gained: {'af_below_before': 321, 'row_absent_before': 81}`.
+- `out/all.compare.summary.json`: `"table_alt_reads": {"old": 980840, "new": 854161, "lost_old": 124986, "gained_new": 3110}`, `"alt_n": {"rows": 7508, "ad_old": 91684}`, `"ad_ge_solid": 1198`, `"not_alt_n_ad_ge_solid": 371`.
+- Scratch directory `/bioproj/t/20261201.agent.sam-tagger-variant-compare`, commit `2da8772`.
+
+:::
+
+### the lost variants rest on bases below the quality threshold
+
+```
+level: high
+```
+
+#### reason
+
+An independent recount of the reads at sampled positions reproduces the counts of both pileups, and it reads the quality of the alt base itself.
+
+#### description
+
+```
+type: [table, statistic]
+```
+
+| Sample of SNV keys | keys | alt reads | pass the rule of 0.8.0 | pass the true rule | equal to old and new `ad` |
+|---|---|---|---|---|---|
+| `all`, lost, old `ad` ≥ 3 | 20 | 508 | 505 | 12 | 20 of 20, 20 of 20 |
+| `all`, lost, not `N`, old `ad` ≥ 10 | 20 | 2,621 | 2,579 | 106 | 20 of 20, 20 of 20 |
+| `all`, kept, `ad` ≥ 3 | 20 | 210 | 209 | 210 | 20 of 20, 20 of 20 |
+| `ap_both`, lost, old `ad` ≥ 3 | 20 | 3,836 | 3,736 | 60 | 20 of 20, 20 of 20 |
+| `ap_both`, kept, `ad` ≥ 3 | 20 | 197 | 197 | 197 | 20 of 20, 20 of 20 |
+
+1. The rule of 0.8.0 reads `QUAL[cs offset]`. The true rule skips the leading soft clip. Both rules read the alt base of the read.
+2. Of 508 alt reads at 20 lost keys, 12 carry an alt base of quality 20 or more. The other 496 passed in 0.8.0 because the code read the quality of a base 9 places earlier.
+3. All 210 alt reads at 20 kept keys carry an alt base of quality 20 or more.
+4. At `Q5T442-GJC2-cyto3-tile0004:79`, 1,587 reads show `N`. All 1,587 fail the true rule and passed the rule of 0.8.0.
+5. At `ENSG00000179046-tile0019:52`, 2,710 of 3,170 reads fail the true rule and passed the rule of 0.8.0. The kept `T>G` row falls from `ad` 949 to 97.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `pixi run compare`, spot-check lines: `lost: keys 20 | alt reads 508 | pass true 12 | pass old 505 | pass pkg 12 | consistent old 20/20 | consistent new 20/20` and `kept: keys 20 | alt reads 210 | pass true 210 | pass old 209 | pass pkg 210 | consistent old 20/20 | consistent new 20/20`.
+- `spot_check.py --lost out/all.lost.solid.parquet --min-old-ad 10` → `lost: keys 20 | alt reads 2621 | pass true 106 | pass old 2579 | … | consistent old 20/20 | consistent new 20/20`.
+- `explore_position.py --seq Q5T442-GJC2-cyto3-tile0004 --pos 79` → `N | true_fail | old_pass | 1587` and `C | true_pass | old_pass | 454`.
+- `explore_position.py --seq ENSG00000179046-tile0019 --pos 52` → `match | true_fail | old_pass | 1856`, `G | true_fail | old_pass | 854`, `match | true_pass | old_pass | 365`, `G | true_pass | old_pass | 95`.
+
+:::
+
+### sam-tagger 0.10.0 reads the quality of the mirrored base for reverse-strand records
+
+```
+level: high
+```
+
+#### reason
+
+The output of an aligner shows the storage rule, and the installed package counts the wrong base of a reverse read on that output.
+
+#### description
+
+```
+type: [statistic, text]
+```
+
+1. minimap2 2.31 aligned one forward read and one reverse read with known qualities. For the reverse read, pysam returns SEQ and QUAL in reference order: `SEQ[79]` is the cs query base at cs offset 79, and `QUAL[79]` is 25, the quality of that base in the original read.
+2. The quality of a cs base is therefore `QUAL[cs offset + leading soft clip]` for both strands.
+3. `aligned_qualities` of 0.10.0 reverses QUAL for `0x10` records (`src/sam_tagger/stats/pileup_dense.py:111-113`). For a reverse read it reads the quality of the base at the mirrored position.
+4. On the two-read alignment with `--min-base-qual 30`, the installed 0.10.0 counts the reverse base of true quality 25 (position 430) and drops the base of true quality 35 (position 520).
+5. 0.8.0 and 0.9.0 did not have this defect for reads without a soft clip. The reversal entered the code with the quality fix of 0.10.0.
+6. The two BAMs of this sample hold no `0x10` record. The comparison of this report is not affected.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `repro_reverse_qual/check.py` → `rev is_reverse True | cs offset 79 cs ref/query gc | pysam SEQ[qoff] C | QUAL[qoff] 25` and `rev is_reverse True | cs offset 169 cs ref/query gc | pysam SEQ[qoff] C | QUAL[qoff] 35`. The original read has quality 35 at index 30 and 25 at index 120.
+- `sam-tagger pileup --input-bam aln.bam --output pileup_q30.parquet --fasta ref.fa --min-base-qual 30` (installed 0.10.0) → one alt row: `r, 430, G, C, …, adf 0, adr 1, ad 1`.
+- `pileup_dense.py:111-113`: `# SAM stores QUAL reverse-complemented for 0x10 records.` / `if is_reverse:` / `qual = qual[::-1]`.
+- `samtools view -c -f 16` → 0 for `annotated.bam` (99,756,729 records) and for `ap_both.bam` (99,725,393 records).
+
+:::
+
+### the counts of most kept variants do not change
+
+```
+level: high
+```
+
+#### reason
+
+The two filtered tables join on 45,037 common keys of `all`, and the count differences come straight from the join.
+
+#### description
+
+```
+type: [statistic, table]
+```
+
+| Kept rows of `all` | share or count |
+|---|---|
+| same `ad` | 89.8 % |
+| lower `ad` | 3.6 % |
+| higher `ad` | 6.6 % |
+| `ad` changed by 10 or more | 44 rows |
+| `ad` changed by 50 or more | 26 rows |
+| `af` changed by 5 points or more, down | 42 rows |
+| `af` changed by 5 points or more, up | 8 rows |
+| soft flags changed | 131 rows |
+
+1. 100 rows move from `strand_bias` to `low_ad;strand_bias`. 22 rows move the other way. 9 rows change a `low_dp` flag.
+2. The kept rows lose 4,803 alt reads in total, 0.6 % of their 855,854 reads of 0.8.0.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `out/all.compare.summary.json`: `"share_d_ad": {"negative": 0.0357, "zero": 0.8982, "positive": 0.0661}`, `"filter_changed": 131`.
+- `inspect_rows.py`: `kept rows: |d_ad| >= 10: 44 | >= 50: 26 | d_af <= -0.05: 42 | d_af >= +0.05: 8`.
+
+:::
+
+## observation
+
+<!-- What was noticed in data or behavior, without interpretation. -->
+
+### 97 % of the reads carry a leading soft clip of 9 bases
+
+```
+level: high
+```
+
+#### reason
+
+The CIGAR strings of a systematic sample of the `all` BAM give the share.
+
+#### description
+
+```
+type: [statistic]
+```
+
+1. Of 200,000 sampled records (every 100th of the first 20 million), 194,243 start with `9S`. 3,140 start with `8S`.
+2. For these reads the rule of 0.8.0 read the quality of the base 9 places earlier in the read.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `samtools view annotated.bam | awk …` → `9 194243`, `8 3140`, `11 536`, `10 482`.
+
+:::
+
+### no row of the variant table is PASS
+
+```
+level: high
+```
+
+#### reason
+
+The flag column of the old and of the new table was counted for both BAMs.
+
+#### description
+
+```
+type: [statistic, text]
+```
+
+1. 98 % of the rows carry `strand_bias`, because every read lies on one strand. `min(adf, adr)` is 0 for every alt allele.
+2. `variant_strand_ratio = 0.05` of the run has no effect that separates rows.
+3. The rows after the hard filter are the variant table. Their flags are `low_ad`, `low_dp` and `indel_homopolymer`.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `baseline_profile.py` → `== all: rows 62226 | PASS 0 | low_ad 30910 | strand_bias 61206 | low_dp 1020`.
+
+:::
+
+### the released package reproduces the outputs of 2026-11-26 on the full data
+
+```
+level: high
+```
+
+#### reason
+
+Both new pileups were compared with the full outputs of the final code, with an exact table comparison.
+
+#### description
+
+```
+type: [table, statistic]
+```
+
+| Run of 2026-12-01 | wall time | CPU time | max RSS | equal to the output of 2026-11-26 |
+|---|---|---|---|---|
+| `all`, 99,756,729 records | 55 min 34 s | 3,150 s | 4,241,320 KB | yes, 14,373,589 rows |
+| `ap_both`, 99,725,393 records | 55 min 11 s | 3,129 s | 4,255,072 KB | yes, 14,366,165 rows |
+
+1. The two runs went at one time under a load average of 11 to 15 on 6 cores. The CPU time is 26 % above the 2,500 s of the clean run of 2026-11-26.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `logs/all.time.log`: `Elapsed (wall clock) time (h:mm:ss or m:ss): 55:34.01`, `User time (seconds): 3134.88`, `Maximum resident set size (kbytes): 4241320`.
+- `logs_compare.out`: `EQUAL: same schema, same order, same values` for both BAMs.
+
+:::
+
+### the lost rows with the highest old support carry alt N
+
+```
+level: high
+```
+
+#### reason
+
+The lost rows of `all` were sorted by their old `ad`.
+
+#### description
+
+```
+type: [table, statistic]
+```
+
+| Lost row of `all` | `ad` in 0.8.0 | `dp` in 0.8.0 | `af` in 0.8.0 | loss |
+|---|---|---|---|---|
+| `Q5T442-GJC2-cyto3-tile0004:79` `A>N` | 1,587 | 4,852 | 0.327 | row gone |
+| `ENSG00000106031-tile0004:80` `C>N` | 1,507 | 4,390 | 0.343 | row gone |
+| `ENSG00000135318-tile0001:69` `C>N` | 1,458 | 5,671 | 0.257 | row gone |
+| `ENSG00000111344-tile0046:123` `T>N` | 1,362 | 4,110 | 0.331 | row gone |
+| `ENSG00000107816-tile0022:44` `A>G` | 1,164 | 3,771 | 0.309 | row gone |
+| `Q99946-PRRT1-cyto1-tile0013:11` `A>C` | 547 | 4,528 | 0.121 | af 0.0097 |
+
+1. 18 of the 22 lost rows with the highest old `ad` carry `alt = N`.
+2. The lost rows that are not `N` and have an old `ad` of 10 or more spread over all substitution classes. `T>G` (70) and `G>T` (65) are the largest classes, next to 63 indels.
+3. 16,984 lost rows are substitutions, 189 are deletions and 16 are insertions.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `inspect_rows.py`, first table; `n_share.py` → `lost not N with old ad >= 10, by sub: {'T>G': 70, 'G>T': 65, None: 63, 'A>C': 51, …}`.
+
+:::
+
+### 44 kept rows change their alt count by 10 or more
+
+```
+level: high
+```
+
+#### reason
+
+The joined table holds the old and the new counts of every kept key.
+
+#### description
+
+```
+type: [table, statistic]
+```
+
+| Kept row of `all` | `ad` 0.8.0 → 0.10.0 | `dp` 0.8.0 → 0.10.0 | `af` 0.8.0 → 0.10.0 |
+|---|---|---|---|
+| `ENSG00000179046-tile0019:52` `T>G` | 949 → 97 | 3,170 → 468 | 0.299 → 0.207 |
+| `ENSG00000136830-tile0004:53` `T>G` | 904 → 79 | 5,282 → 1,277 | 0.171 → 0.062 |
+| `P33151-CDH5-cyto1-tile0005:54` `C>G` | 641 → 16 | 4,314 → 909 | 0.149 → 0.018 |
+| `ENSG00000132669-tile0028:44` `A>G` | 533 → 1 | 1,261 → 58 | 0.423 → 0.017 |
+
+1. The largest losses sit at positions 44 to 54 of several tiles. The depth of the same positions drops as well.
+2. The largest gains are smaller: `ENSG00000111344-tile0046:125` `A>C` rises from `ad` 157 to 196.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `inspect_rows.py`, table "kept rows with the largest count changes".
+
+:::
+
+### most gained rows cross the af threshold
+
+```
+level: high
+```
+
+#### reason
+
+The old pileup holds 321 of the 402 gained keys with an `af` below 1 %.
+
+#### description
+
+```
+type: [statistic, text]
+```
+
+1. 321 gained rows existed in the old pileup with `af` below 1 %. 81 rows were absent.
+2. The gained rows with the highest new `ad` are deletions at position 48 (`T -C`) and at position 194 (`A -G`) with an `af` of 0.0100 to 0.0104 against 0.0098 to 0.0099 before.
+3. 220 gained rows have `ad` of 3 or more. Their largest `ad` is 69.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `inspect_rows.py`, table "gained rows": `ENSG00000089639-tile0019, 48, T, -C, …, ad 69, dp 6741, af 0.010236, …, ad_pileup_old 67, dp_pileup_old 6708, af_pileup_old 0.009988`.
+
+:::
+
+## process
+
+<!-- Audit of a significant action or decision between plan and report. -->
+
+### ran the pileups with the released package from sibio
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The scratch workspace solved sam-tagger 0.10.0 from the sibio channel, the package that consumers install.
+2. The two pileups equal the full outputs of the final code of 2026-11-26. This repeats the test of the release on 99.7 M records.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `logs/rc.txt`: `sam-tagger --version` → `0.10.0`; `ap_both rc=0`, `all rc=0`.
+
+:::
+
+### had the analysis scripts reviewed and checked the disputed finding against aligner output
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The python-reviewer agent read the comparison, the spot-check and the self-test. It found a cs regex without `=` and `~`, a possible abort on a `ref_changed` key, an arbitrary row in a lookup, and a crash on an empty kept set. I fixed all four and extended the self-test.
+2. The reviewer also judged the reversal of QUAL for `0x10` records correct. Its argument rests on a record that it built by hand.
+3. I built the alignment with minimap2 and read it with pysam. The aligner output decides: SEQ and QUAL are in reference order for both strands.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- Scratch commit `a141a4b` (the four fixes). Reproduction in `repro_reverse_qual/`.
+
+:::
+
+### built the reverse records of the differential test in original-read orientation
+
+```
+status: wrong
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The random read generator of `tests/test_pileup_differential.py` reverse-complements SEQ and reverses QUAL for a reverse record. CIGAR and cs stay in reference order (`tests/test_pileup_differential.py:132-135`).
+2. Such a record does not follow the SAM storage rule. An aligner stores SEQ and QUAL of a reverse read in reference order, aligned with CIGAR and cs.
+3. The frozen oracle and the package shared the rule that QUAL needs a reversal for such records. The differential test therefore passed for both.
+4. The reversal stayed in the released 0.10.0 and reads the mirrored base for real reverse reads.
+5. The better action: set only the `0x10` flag on a record that is built in reference order, or build the test records from aligner output.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `tests/test_pileup_differential.py:133-135`: `reverse = rng.random() < 0.5` / `if reverse:` / `seq = seq.translate(_COMPLEMENT)[::-1]` / `quals = quals[::-1]`.
+- `tests/pileup_oracle.py:160-163` reverses QUAL for `is_reverse` as well.
+
+:::
+
+## change
+
+<!-- File, git, pixi, and env mutations made. -->
+
+### scratch workspace, documentation and repository state for the comparison
+
+```
+level: high
+```
+
+#### reason
+
+Each row is a commit, a path or an environment observed this session.
+
+#### description
+
+```
+type: [table, text]
+```
+
+| Target | Mutation |
+|---|---|
+| scratch `/bioproj/t/20261201.agent.sam-tagger-variant-compare` | new git repository and pixi workspace; commits `078c9ef`, `a141a4b`, `2da8772` |
+| scratch pixi env `default` | sam-tagger 0.10.0 (sibio), samtools 1.23.1, polars 2.2.0, pysam 0.24.1, numpy 2.5.5, python 3.14.10 |
+| ephemeral `pixi exec` env | minimap2 2.31 (cached env, channels conda-forge and bioconda) |
+| scratch outputs | two pileups, four filter tables, comparison tables and summaries, spot-check tables, logs (Parquet and logs not committed) |
+| sam-tagger | `0eb8eb8 docs: plan for the S34_1 variant comparison` |
+| sam-tagger docs | this report, the rewritten plan, `docs/misc/*` (local) |
+| pipeline workspace, workflow, package | no change |
+
+1. The stored results of the analysis record were read only.
+2. No package was installed into a project environment. No conda-recipes or channel change.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+- `git -C /bioproj/t/20261201.agent.sam-tagger-variant-compare log --oneline` → `2da8772`, `a141a4b`, `078c9ef`.
+- Plan: `docs/plans/20261201-111534_s34-variant-compare.plan.qmd`.
+
+:::
+
+## other
+
+None

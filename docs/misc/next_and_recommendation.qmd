@@ -5,26 +5,33 @@ author: "Yun Jiang"
 
 ## next
 
-1. H: regenerate the S34_1 pileups of the current sample and compare the
-   variant calls before and after the quality fix — the `all` pileup keeps
-   65 % of its alt reads.
-2. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
+1. H: fix the quality index for reverse-strand records in sam-tagger —
+   `pileup_dense.py:111-113` and `tests/pileup_oracle.py:160-163` reverse
+   QUAL, but SEQ, QUAL and cs are in reference order for both strands; then
+   release 0.10.1.
+2. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
+   table loses 27 % of its rows and every `alt = N` row; S34_1 drops from
+   3 h to 55 min per BAM.
+3. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-3. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
+4. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
    `amplification_primer_*_seq` columns from the generated config (rename to
    `amp_primer_*` in the same change) and pass `--fasta` to the AP rules (S31
    annotate + any qc-summary call).
-4. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
+5. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
    `--fasta`, migrate qc-summary `_pct` column reads to `_rate`, and switch the
    S37_1 explicit-flags workaround to `--prefix`.
-5. M: pin the suite invocation to the dev env (or add pytest to the default
+6. M: pin the suite invocation to the dev env (or add pytest to the default
    env) — bare `pixi run test` resolves pytest from the global pixi bin and
    fails at collection.
-6. M: decide whether supplementary (0x800) records count in read-level
+7. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-7. L: push the local docs commits of sam-tagger and the two conda-recipes
+8. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+   or more — `out/all.lost.solid.parquet` in the scratch directory of
+   2026-12-01.
+9. L: push the local docs commits of sam-tagger and the two conda-recipes
    commits (recipe bump, audit mirror) — all are local only.
 
 ## recommendation
@@ -32,21 +39,26 @@ author: "Yun Jiang"
 1. H: ecsngsqc: drop or repair the 27 misplaced R1 records (fwd, POS 1,
    NM>=20, AS~len — e.g. at S23) — they manufacture the N-heavy error
    profile reported as mismatches.
-2. M: replace `mc mirror --remove` with `aws s3 sync --delete` in
+2. M: build the reverse records of the differential test in reference order,
+   or from aligner output, when the `0x10` rule is fixed.
+3. M: replace `mc mirror --remove` with `aws s3 sync --delete` in
    `deploy_conda_channel.sh` — the AWS CLI 2.24 and the `[default]` profile
    for the endpoint are in place.
-3. M: report the bwa-mem2 placement defect upstream with the local repro
+4. M: report the bwa-mem2 placement defect upstream with the local repro
    recipe (fwd read, true window at ref pos 2-4 -> POS 1 + wrong MD/NM +
    kept AS; scripts in /tmp/samtagger_debug/).
-4. M: add per-reference process parallelism and per-reference output writing
+5. M: add per-reference process parallelism and per-reference output writing
    to the pileup (investigation estimates: ÷5 to 6 on 6 cores; 4.3 GB now).
-5. M: add a `to_n` column (or N split) to error.parquet so pairloom-
+6. M: add a `to_n` column (or N split) to error.parquet so pairloom-
    unresolved N calls stay separable from true substitutions.
-6. M: submit sam-tagger 0.10.0 to bioconda — the recipe lists `numpy >=2.0`
-   now; use the conda-recipes `upload-to-bioconda` skill.
-7. L: add two lines to the publish skill: `mc ls --json` keys are relative
+7. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
+   report it as not applicable — no row of the variant table can be PASS.
+8. M: submit sam-tagger to bioconda with 0.10.1, after the reverse-strand
+   fix — the recipe lists `numpy >=2.0` now; use the conda-recipes
+   `upload-to-bioconda` skill.
+9. L: add two lines to the publish skill: `mc ls --json` keys are relative
    to the listed prefix, and `mc alias ls` must never be printed.
-8. L: ecsngsqc: compute the S34_1 pileup once — the second run now costs
-   43 min for a 0.03 % difference in the records.
-9. L: run `ruff format` on changed files only — the repo is not format-clean
-   under the current ruff, and blanket runs rewrite unrelated files.
+10. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
+    for a 0.03 % difference in the records.
+11. L: run `ruff format` on changed files only — the repo is not format-clean
+    under the current ruff, and blanket runs rewrite unrelated files.

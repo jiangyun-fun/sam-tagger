@@ -114,6 +114,21 @@ author: "Yun Jiang"
 42. L: the thresholds of the variant filter come from this run's
     `config.override.toml` (af 0.01, dp 10, ad 3, strand ratio 0.05,
     homopolymer 4).
+43. H: sam-tagger 0.10.0 reads the quality of the mirrored base for
+    reverse-strand records (`0x10`) — a BAM with such records gets a wrong
+    pileup; 0.8.0 and 0.9.0 have a defect only for reads with a leading
+    soft clip.
+44. H: the S34_1 variant table changes by 27 % of its rows between 0.8.0
+    and 0.10.0 — do not compare variant tables across the two versions.
+45. M: no row of the variant table is PASS in this pipeline, because every
+    read lies on one strand — `variant_strand_ratio` has no separating
+    effect.
+46. M: the recount covers 80 sampled keys; it supports the cause for the
+    lost rows, it does not prove it for all 17,189.
+47. M: 371 lost rows that are not `N` had an `ad` of 10 or more in 0.8.0 —
+    review them before the new table is trusted.
+48. L: the CPU time of the two pileup runs (3,150 s) is 26 % above the clean
+    run of 2026-11-26, because both ran at once under a load of 11 to 15.
 
 ## limitation
 
@@ -170,3 +185,13 @@ author: "Yun Jiang"
     the variant calls is unknown.
 27. L: `wf_common.py` and `tabtable` were not read; the S34_3 step is
     planned as a comparison of the two filtered tables.
+28. M: The recount of 2026-12-01 ran on SNV keys only; the 205 lost indel
+    rows were not recounted.
+29. M: The gained rows were not recounted; their classification rests on
+    the old pileup columns.
+30. M: The cause of the 9-base leading soft clip and of the low-quality
+    read families at tile positions 44 to 54 was not examined.
+31. L: The leading soft clip share comes from 200,000 sampled records of
+    the first 20 million of the `all` BAM.
+32. M: The defect of 0.10.0 was shown with the output of minimap2 2.31 and
+    pysam 0.24.1 only; other aligners and pysam versions were not tested.
