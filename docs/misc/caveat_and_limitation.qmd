@@ -129,12 +129,13 @@ author: "Yun Jiang"
     review them before the new table is trusted.
 48. L: the CPU time of the two pileup runs (3,150 s) is 26 % above the clean
     run of 2026-11-26, because both ran at once under a load of 11 to 15.
-49. M: cron `4da1c626` fires at or just before 18:00, and only while a
-    Claude Code session in this directory is open and idle — a missed
-    durable one-shot surfaces for catch-up at the next launch.
-50. H: the release push of the cron publishes the seven local docs commits
-    that are ahead of origin on `main` (0.10.0 release docs, key-leak
-    review, expired items, S34_1 comparison).
+49. M: cron `f272c2b6` fires at 17:59, not 18:00 (the scheduler's offset for
+    a one-shot on :00), and only while a Claude Code session in this
+    directory is open and idle — a missed durable one-shot surfaces for
+    catch-up at the next launch.
+50. H: the release push of the cron publishes the local docs commits that
+    are ahead of origin on `main` at run time (eight at 15:00 on
+    2026-12-01, plus the commits of the afternoon).
 51. M: if the session was restarted before 18:00, the cron runs without
     this conversation — the brief in the prompt is self-contained.
 

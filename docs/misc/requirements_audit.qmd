@@ -1428,21 +1428,22 @@ item on the reverse-strand quality index of sam-tagger and releases 0.10.1.
 
 ### result
 
-1. Scheduled: cron `4da1c626`, one-shot and durable, expression
-   `0 18 1 12 *`; the scheduler announces the next run for 18:00.
+1. Scheduled: cron `f272c2b6`, one-shot and durable, expression
+   `0 18 1 12 *`; the scheduler announces the next run for 17:59.
 2. Created: a self-contained brief in the prompt — the defect with its
    evidence and reproduction, the seven code and test changes, the
    regression check on the 1 % subset with exact paths, the release chain
    of 0.10.0, and the rules.
-3. Corrected: the first job `e493f4d0` named a README that does not hold
-   the FASTA path; it was replaced.
-4. Flagged: the release push publishes the seven local docs commits that
-   are ahead of origin.
+3. Corrected: two earlier jobs (`e493f4d0`, `4da1c626`) were replaced — the
+   first named a README that does not hold the FASTA path, the second
+   counted the local commits, which grow with every docs commit.
+4. Flagged: the release push publishes the local docs commits that are
+   ahead of origin at run time.
 
 ### change
 
 Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/next_and_recommendation.qmd`, `docs/misc/caveat_and_limitation.qmd`;
 created `.claude/scheduled_tasks.json` (durable job file, excluded from git
-by `.git/info/exclude`). Packages: none. Environments: none. Git: one docs
-commit on `main`, local.
+by `.git/info/exclude`). Packages: none. Environments: none. Git: two docs
+commits on `main`, local.
