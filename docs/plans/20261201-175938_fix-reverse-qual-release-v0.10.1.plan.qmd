@@ -1,0 +1,75 @@
+---
+title: "Fix the reverse-strand quality index and release v0.10.1"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+---
+
+## objective
+
+Correct the quality index of `sam-tagger pileup` for reverse-strand
+records, correct the tests that encoded the wrong rule, and release 0.10.1
+to GitHub and to the sibio channel.
+
+## background
+
+1. `src/sam_tagger/stats/pileup_dense.py:107-114` reverses QUAL for `0x10`
+   records. `tests/pileup_oracle.py:160-163` does the same.
+2. SEQ, QUAL and the cs tag of a SAM record are in reference order for both
+   strands. Shown on 2026-12-01 with the output of minimap2 2.31 read by
+   pysam 0.24.1. The quality of a cs base is `QUAL[cs offset + leading
+   soft clip]`, for both strands.
+3. Root cause: `tests/test_pileup_differential.py:132-135` builds a reverse
+   record with SEQ and QUAL in original-read order. The hand-built test
+   `tests/test_stats.py:570-589` assumes the same orientation.
+4. Evidence and reproduction: report `20261201-122135_s34-variant-compare`,
+   scratch directory `/bioproj/t/20261201.agent.sam-tagger-variant-compare/repro_reverse_qual/`.
+
+## scope
+
+- sam-tagger: the fix in the package and in the oracle, a corrected test
+  generator, a regression test from aligner output, a note in the usage
+  doc, version 0.10.1, tag, push, GitHub release, plan and report.
+- conda-recipes: recipe bump (local commit) and build.
+- sibio channel: copy, index, comparison of the object sets, upload, and
+  the client verification.
+- Not in scope: the pipeline workspace of the analysis record, the ecsngsqc
+  workflow and its env pin.
+
+## steps
+
+1. Pre-flight: clean tree, origin not moved, no `v0.10.1`.
+2. RED: a regression test on a committed alignment of minimap2
+   (`tests/data/reverse_qual/`), a rewritten reverse test, a corrected
+   generator.
+3. GREEN: drop the reversal in `pileup_dense.py`, `pileup_stats.py` and the
+   oracle.
+4. Gates: lint, type check and the test suite in the dev env.
+5. Regression on real data: the 1 % subset must equal the output of the
+   0.10.0 code.
+6. Code review, then the fix commit.
+7. Release chain as for 0.10.0.
+8. Report, plan rewrite, audit, rolling state, caveats, memory.
+
+## risks
+
+- The output changes only for BAMs with `0x10` records.
+- The release push publishes the local commits ahead of origin (nine
+  docs commits at 17:59).
+- The machine carries a load average near 37 on 6 cores; the runs take
+  longer.
+- `pixi run upload` mirrors with `--remove`; compare the object sets first.
+
+## verification
+
+To be filled after the release.
