@@ -1,8 +1,11 @@
 """Frozen reference for the pileup: the per-base Python collector.
 
 This is `PileupStatsCollector` as of commit 35f14ac (0.9.0 plus the quality
-index and BED fixes), with a new class name. Do not edit it to a new behavior:
+index and BED fixes), with a new class name. Do not edit it to a new behavior,
+apart from the dated corrections listed here:
 `tests/test_pileup_differential.py` holds the dense implementation against it.
+2026-12-01: it no longer reverses QUAL for `0x10` records, because SEQ, QUAL
+and the cs tag are in reference order for both strands.
 """
 
 from __future__ import annotations
@@ -157,10 +160,9 @@ class PileupOracle:
             return
 
         is_forward = not is_reverse
-        # cs starts at the first aligned base; QUAL keeps soft clips and is reversed for 0x10.
+        # cs starts at the first aligned base; QUAL keeps soft clips. SEQ, QUAL and cs
+        # are in reference order for both strands (the 0x10 rule was corrected on 2026-12-01).
         qual = list(qual_scores)
-        if is_reverse:
-            qual.reverse()
         lead_clip = 0
         for op, length in cigartuples:
             if op == BAM_CSOFT_CLIP:

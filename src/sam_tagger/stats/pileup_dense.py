@@ -104,13 +104,12 @@ def leading_soft_clip(cigartuples: Sequence[tuple[int, int]]) -> int:
     return lead
 
 
-def aligned_qualities(
-    qual: np.ndarray, cigartuples: Sequence[tuple[int, int]], is_reverse: bool
-) -> np.ndarray:
-    """QUAL in cs order: index 0 is the quality of the first aligned base."""
-    # SAM stores QUAL reverse-complemented for 0x10 records.
-    if is_reverse:
-        qual = qual[::-1]
+def aligned_qualities(qual: np.ndarray, cigartuples: Sequence[tuple[int, int]]) -> np.ndarray:
+    """QUAL in cs order: index 0 is the quality of the first aligned base.
+
+    SEQ, QUAL and the cs tag are in reference order for both strands, so the
+    quality of a cs base is QUAL at its cs offset, after the leading soft clip.
+    """
     return qual[leading_soft_clip(cigartuples) :]
 
 

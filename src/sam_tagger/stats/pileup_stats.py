@@ -110,7 +110,7 @@ class PileupStatsCollector:
             self._plan_bytes += plan.est_bytes
 
         self._seq += 1
-        qual = self._aligned_qualities(qual_scores, cigartuples, is_reverse)
+        qual = self._aligned_qualities(qual_scores, cigartuples)
         if plan.has_indel:
             mask = np.zeros(max(qual.shape[0], plan.read_len) + 1, dtype=bool)
             np.greater_equal(qual, self._threshold, out=mask[: qual.shape[0]])
@@ -152,18 +152,13 @@ class PileupStatsCollector:
         return _RefCounts(ref_name, seq, extent, intervals)
 
     def _aligned_qualities(
-        self,
-        qual_scores: Sequence[int] | None,
-        cigartuples: list[tuple[int, int]],
-        is_reverse: bool,
+        self, qual_scores: Sequence[int] | None, cigartuples: list[tuple[int, int]]
     ) -> np.ndarray:
         if qual_scores is None:
             return _NO_QUAL
         if isinstance(qual_scores, array):
-            return aligned_qualities(
-                np.frombuffer(qual_scores, dtype=np.uint8), cigartuples, is_reverse
-            )
-        return aligned_qualities(np.array(qual_scores, dtype=np.uint8), cigartuples, is_reverse)
+            return aligned_qualities(np.frombuffer(qual_scores, dtype=np.uint8), cigartuples)
+        return aligned_qualities(np.array(qual_scores, dtype=np.uint8), cigartuples)
 
     def _padded(self, qual: np.ndarray, read_len: int) -> np.ndarray:
         """QUAL shorter than the cs tag, filled to the batch width."""

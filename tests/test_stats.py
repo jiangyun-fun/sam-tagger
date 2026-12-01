@@ -568,9 +568,8 @@ def test_pileup_quality_index_skips_leading_soft_clip(tmp_path: Path) -> None:
 
 
 def test_pileup_quality_index_of_reverse_read(tmp_path: Path) -> None:
-    # A 0x10 record stores QUAL reverse-complemented: for 3S27M the soft clip
-    # is the end of QUAL, and cs base 0 is QUAL index 26.
-    qual = (40,) * 26 + (2,) * 4
+    # SEQ and QUAL of a 0x10 record are in reference order, as its CIGAR and cs
+    # tag are: for 3S27M the 3 soft-clipped bases are the first 3 entries of QUAL.
     col = PileupStatsCollector(
         min_base_qual=20,
         ref_names=["ref1"],
@@ -580,13 +579,37 @@ def test_pileup_quality_index_of_reverse_read(tmp_path: Path) -> None:
         ":27",
         [(4, 3), (0, 27)],
         0,
-        qual,
+        (2, 2, 2) + (40,) * 27,
+        "ref1",
+        True,
+        CS_REGEX,
+    )
+    out = tmp_path / "pile.parquet"
+    col.write_results(out)
+    df = pl.read_parquet(out)
+    assert df["pos"].to_list() == list(range(1, 28))
+    assert df["adf"].to_list() == [0] * 27  # the read still counts on the reverse strand
+    assert df["adr"].to_list() == [1] * 27
+
+
+def test_pileup_quality_index_of_reverse_read_skips_no_aligned_base(tmp_path: Path) -> None:
+    # The last 4 aligned bases of the reverse read have Q2: positions 24 to 27 fail.
+    col = PileupStatsCollector(
+        min_base_qual=20,
+        ref_names=["ref1"],
+        ref_lengths={"ref1": 30},
+    )
+    col.tally_from_record(
+        ":27",
+        [(4, 3), (0, 27)],
+        0,
+        (40,) * 26 + (2,) * 4,
         "ref1",
         True,
         CS_REGEX,
     )
     rows = _pileup_rows(col, tmp_path)
-    assert [pos for pos, _ in rows] == list(range(2, 28))
+    assert [pos for pos, _ in rows] == list(range(1, 24))
 
 
 def test_pileup_intervals_skip_substitution_and_indel_outside(tmp_path: Path) -> None:

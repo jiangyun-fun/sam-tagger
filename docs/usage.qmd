@@ -272,10 +272,11 @@ sam-tagger pileup aln.cs.bam pileup.parquet --intervals targets.bed --min-base-q
 ```
 
 A base passes `--min-base-qual` when its own QUAL entry reaches the threshold.
-The lookup follows the cs tag: it skips the leading soft clip, and it reads
-QUAL reverse-complemented for `0x10` records, as SAM stores it. Earlier
-releases indexed QUAL from the first stored base, so a soft clip or a reverse
-record shifted the filter onto a neighboring base.
+The lookup follows the cs tag: it skips the leading soft clip. SEQ, QUAL and
+the cs tag are in reference order for both strands, so the rule is the same
+for `0x10` records. Releases before 0.10.0 indexed QUAL from the first stored
+base, so a soft clip shifted the filter onto a neighboring base. 0.10.0 also
+reversed QUAL for `0x10` records and shifted the filter onto the mirrored base.
 
 `--intervals` applies to every allele. A substitution outside the BED is not
 reported, and an insertion or a deletion is reported only when its anchor base

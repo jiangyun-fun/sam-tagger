@@ -19,7 +19,6 @@ from sam_tagger.lib import run_pileup
 from sam_tagger.stats import pileup_dense, pileup_stats
 
 _BASES = "ACGT"
-_COMPLEMENT = str.maketrans("ACGTN", "TGCAN")
 
 
 @dataclass
@@ -119,7 +118,9 @@ def _random_read(
         for n, p in ((6, 0.5), (3, 0.15), (6, 0.5), (3, 0.15))
     ]
     lead_s, lead_h, trail_s, trail_h = clips
-    swapped = rng.random() < 0.3  # the hard clip after the soft clip
+    # A hard clip after the soft clip is not the order of the SAM spec; the pileup
+    # must not depend on it.
+    swapped = rng.random() < 0.3
     ops = [(4, lead_s), (5, lead_h)] if swapped else [(5, lead_h), (4, lead_s)]
     ops = [op for op in ops if op[1]]
     ops += cigar
@@ -129,10 +130,9 @@ def _random_read(
     seq = "".join(rng.choice(_BASES) for _ in range(lead_s)) + "".join(bases)
     seq += "".join(rng.choice(_BASES) for _ in range(trail_s))
     quals = [rng.choice([40] * 5 + [max(min_q - 1, 0), min_q, min_q + 1, 2, 30]) for _ in seq]
+    # SEQ and QUAL stay in reference order, as CIGAR and cs are; a reverse record
+    # differs only by its flag.
     reverse = rng.random() < 0.5
-    if reverse:
-        seq = seq.translate(_COMPLEMENT)[::-1]
-        quals = quals[::-1]
 
     record = pysam.AlignedSegment(header)
     record.query_name = f"r{index}"
