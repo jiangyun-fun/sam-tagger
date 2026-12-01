@@ -129,6 +129,14 @@ author: "Yun Jiang"
     review them before the new table is trusted.
 48. L: the CPU time of the two pileup runs (3,150 s) is 26 % above the clean
     run of 2026-11-26, because both ran at once under a load of 11 to 15.
+49. M: cron `4da1c626` fires at or just before 18:00, and only while a
+    Claude Code session in this directory is open and idle — a missed
+    durable one-shot surfaces for catch-up at the next launch.
+50. H: the release push of the cron publishes the seven local docs commits
+    that are ahead of origin on `main` (0.10.0 release docs, key-leak
+    review, expired items, S34_1 comparison).
+51. M: if the session was restarted before 18:00, the cron runs without
+    this conversation — the brief in the prompt is self-contained.
 
 ## limitation
 
@@ -195,3 +203,5 @@ author: "Yun Jiang"
     the first 20 million of the `all` BAM.
 32. M: The defect of 0.10.0 was shown with the output of minimap2 2.31 and
     pysam 0.24.1 only; other aligners and pysam versions were not tested.
+33. M: The cron prompt of 2026-12-01 was not dry-run; its fixture step needs
+    `pixi exec --spec minimap2` to solve at run time.

@@ -1413,3 +1413,36 @@ Scratch directory with its own git repository:
 cached ephemeral `pixi exec` env. Environments: new pixi env
 `/bioproj/t/20261201.agent.sam-tagger-variant-compare/.pixi/envs/default`.
 Git: sam-tagger commits `0eb8eb8` and the docs commit on `main`, local.
+
+## schedule the reverse-strand fix and the 0.10.1 release for 18:00
+
+```
+level: medium
+date: 2026-12-01
+```
+
+### description
+
+Create a one-shot Claude cron for today at 18:00 that implements the open
+item on the reverse-strand quality index of sam-tagger and releases 0.10.1.
+
+### result
+
+1. Scheduled: cron `4da1c626`, one-shot and durable, expression
+   `0 18 1 12 *`; the scheduler announces the next run for 18:00.
+2. Created: a self-contained brief in the prompt — the defect with its
+   evidence and reproduction, the seven code and test changes, the
+   regression check on the 1 % subset with exact paths, the release chain
+   of 0.10.0, and the rules.
+3. Corrected: the first job `e493f4d0` named a README that does not hold
+   the FASTA path; it was replaced.
+4. Flagged: the release push publishes the seven local docs commits that
+   are ahead of origin.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/next_and_recommendation.qmd`, `docs/misc/caveat_and_limitation.qmd`;
+created `.claude/scheduled_tasks.json` (durable job file, excluded from git
+by `.git/info/exclude`). Packages: none. Environments: none. Git: one docs
+commit on `main`, local.

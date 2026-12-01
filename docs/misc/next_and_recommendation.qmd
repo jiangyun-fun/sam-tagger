@@ -8,7 +8,7 @@ author: "Yun Jiang"
 1. H: fix the quality index for reverse-strand records in sam-tagger —
    `pileup_dense.py:111-113` and `tests/pileup_oracle.py:160-163` reverse
    QUAL, but SEQ, QUAL and cs are in reference order for both strands; then
-   release 0.10.1.
+   release 0.10.1 — scheduled as cron `4da1c626` for 2026-12-01 18:00.
 2. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
    table loses 27 % of its rows and every `alt = N` row; S34_1 drops from
    3 h to 55 min per BAM.
