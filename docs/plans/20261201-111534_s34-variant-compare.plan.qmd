@@ -1,0 +1,82 @@
+---
+title: "S34_1 variant comparison: sam-tagger 0.8.0 against 0.10.0"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+---
+
+## objective
+
+Measure how the variant calls of the ecsngsqc sample GO11-poolA-2_1
+(reference GO00011-poolA-Reference) change when its pileups come from
+sam-tagger 0.10.0 instead of 0.8.0, and explain each difference.
+
+## background
+
+1. The run of 2026-11-18 made the S34_1 pileups with sam-tagger 0.8.0. The
+   quality filter of 0.8.0 reads the QUAL entry of another base for reads
+   with a leading soft clip.
+2. 0.10.0 reads the QUAL entry of the counted base. On the S34_1 `all` BAM
+   the pileup falls from 18,003,654 to 14,373,589 rows and from 22,192,079
+   to 14,511,660 alt reads.
+3. S34_2 `filter_variants.py` turns a pileup into a variant table: hard
+   filter `af < 0.01` or `ref == alt`; soft flags `low_dp`, `low_ad`,
+   `strand_bias`, `indel_homopolymer`. S34_3 joins the two tables.
+
+## scope
+
+- Scratch directory `/bioproj/t/20261201.agent.sam-tagger-variant-compare`
+  with its own git repository and a pixi workspace (`sam-tagger ==0.10.0`
+  from sibio, samtools, polars).
+- Regenerate the two S34_1 pileups with the command lines that
+  `S34_1/*.bash.sh` recorded.
+- Run the pipeline's `filter_variants.py` unchanged on the old and on the
+  new pileups, with the thresholds of the run.
+- Compare the variant tables per `bam_status`, keyed by `seq_name`, `pos`,
+  `ref`, `alt`; spot-check lost variants in the BAM.
+- Plan and report in this repository; scripts and tables in the scratch
+  directory.
+- Not in scope: the stored results of the record, the workflow and its env
+  pin, the package, a pipeline rerun through the hub.
+
+## steps
+
+1. Pre-flight: load, memory, disk, input files, earlier outputs.
+2. Create the scratch directory, the git repository and the pixi workspace.
+3. Start the two pileup runs at one time under `/usr/bin/time -v`.
+4. Meanwhile: copy the two pipeline scripts, run the control on the old
+   pileups, write and self-test the comparison script and the spot-check
+   script.
+5. Check the new pileups against the full outputs of 2026-11-26 (exact).
+6. Run the filter on the new pileups.
+7. Compare the variant tables; write the tables and the summary.
+8. Spot-check lost variants in the BAM.
+9. Write the report, rewrite the plan, update the audit and the rolling
+   state.
+
+## risks
+
+- The machine carries a load average above 10 on 6 cores; the two runs take
+  longer than the 43 min of the clean run of 2026-11-26.
+- A difference between the new pileups and the outputs of 2026-11-26 would
+  point to an environment difference (python 3.14, pysam 0.24.1, polars
+  2.x); stop and analyze before the comparison.
+- `filter_variants.py` of the scratch env must reproduce the stored S34_2
+  tables on the old pileups; otherwise the comparison has no valid
+  baseline.
+- The spot-check reads the BAM at about 20 positions; it supports the
+  cause, it does not prove it for all lost variants.
+
+## verification
+
+To be filled after the comparison.
