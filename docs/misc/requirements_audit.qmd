@@ -1330,3 +1330,34 @@ rolling item on the S34_1 pileups.
 ### change
 
 None for this question; the commit of the expiring request covers the docs.
+
+## describe the plan for the S34_1 variant comparison
+
+```
+level: medium
+date: 2026-12-01
+```
+
+### description
+
+Say what the work behind the rolling item "regenerate the S34_1 pileups and
+compare the variant calls" would be, without doing it.
+
+### result
+
+1. Answered: the variant calling is S34_2 `filter_variants.py` (hard filter
+   `af < 0.01`; soft flags `low_dp`, `low_ad`, `strand_bias`,
+   `indel_homopolymer`) and S34_3 `tabtable`; the run pinned sam-tagger
+   0.8.0.
+2. Answered: the plan is a scratch directory, the two pileups with 0.10.0 on
+   the recorded command lines, the unchanged filter script on old and new
+   pileups, a keyed comparison per `bam_status`, a BAM spot-check of lost
+   variants, and a report.
+3. Answered: the record's results, the workflow pin and the package stay
+   untouched.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`. Packages: none. Environments: none.
+Git: one docs commit on `main`, local.

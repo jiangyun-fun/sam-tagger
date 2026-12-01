@@ -108,6 +108,12 @@ author: "Yun Jiang"
 40. M: recommendation 2 (replace `mc` with `aws s3 sync`) and 7 (skill
     lines about `mc`) stay in the rolling list — the request named two
     `next` items only.
+41. M: the "before" outputs of S34_1 to S34_3 were made with sam-tagger
+    0.8.0 (env pin), not 0.9.0 — the pileup of the 0.9.0 quality index
+    reproduces those files exactly on both BAMs.
+42. L: the thresholds of the variant filter come from this run's
+    `config.override.toml` (af 0.01, dp 10, ad 3, strand ratio 0.05,
+    homopolymer 4).
 
 ## limitation
 
@@ -159,3 +165,8 @@ author: "Yun Jiang"
     `--delete` behavior comes from the AWS CLI reference page.
 25. L: The key state of 2026-11-30 was checked on this machine only
     (`deploy/s3.json`, the `mc` alias, `~/.aws`).
+26. M: The plan for the S34_1 variant comparison rests on the recorded
+    commands and on `filter_variants.py`; nothing was run, so the effect on
+    the variant calls is unknown.
+27. L: `wf_common.py` and `tabtable` were not read; the S34_3 step is
+    planned as a comparison of the two filtered tables.
