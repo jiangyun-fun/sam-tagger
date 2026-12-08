@@ -24,35 +24,44 @@ author: "Yun Jiang"
    fails at collection.
 6. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-7. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+7. M: run `pixi run upload` once from `/bioproj/data/seaweedfs_0823` with the
+   new script — the dry-run of 2026-12-08 lists no delete, and the real run
+   copies only the reindexed files.
+8. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
    or more — `out/all.lost.solid.parquet` in the scratch directory of
    2026-12-01.
-8. L: push the local docs commit of the 0.10.1 report and the local
+9. L: push the local docs commit of the 0.10.1 report and the local
    conda-recipes commits (0.10.0 and 0.10.1 recipe bumps, audit mirrors) —
    all are local only.
+10. L: push `seaweedfs_0823` `main` — it is 7 commits ahead of `origin/main`
+    after the AWS CLI change.
 
 ## recommendation
 
 1. H: ecsngsqc: drop or repair the 27 misplaced R1 records (fwd, POS 1,
    NM>=20, AS~len — e.g. at S23) — they manufacture the N-heavy error
    profile reported as mismatches.
-2. M: replace `mc mirror --remove` with `aws s3 sync --delete` in
-   `deploy_conda_channel.sh` — the AWS CLI 2.24 and the `[default]` profile
-   for the endpoint are in place.
-3. M: report the bwa-mem2 placement defect upstream with the local repro
+2. M: report the bwa-mem2 placement defect upstream with the local repro
    recipe (fwd read, true window at ref pos 2-4 -> POS 1 + wrong MD/NM +
    kept AS; scripts in /tmp/samtagger_debug/).
-4. M: add per-reference process parallelism and per-reference output writing
+3. M: add per-reference process parallelism and per-reference output writing
    to the pileup (investigation estimates: ÷5 to 6 on 6 cores; 4.3 GB now).
-5. M: add a `to_n` column (or N split) to error.parquet so pairloom-
+4. M: add a `to_n` column (or N split) to error.parquet so pairloom-
    unresolved N calls stay separable from true substitutions.
-6. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
+5. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
    report it as not applicable — no row of the variant table can be PASS.
-7. M: submit sam-tagger 0.10.1 to bioconda — the recipe is ready; use the
+6. M: submit sam-tagger 0.10.1 to bioconda — the recipe is ready; use the
    conda-recipes `upload-to-bioconda` skill.
-8. L: add two lines to the publish skill: `mc ls --json` keys are relative
-   to the listed prefix, and `mc alias ls` must never be printed.
-9. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
-    for a 0.03 % difference in the records.
-10. L: run `ruff format` on changed files only — the repo is not format-clean
-    under the current ruff, and blanket runs rewrite unrelated files.
+7. M: update the `publish-to-local-channel` skill in conda-recipes to the AWS
+   CLI flow — `pixi run upload` takes the profile `default`; the read-only
+   check is `aws s3 sync --delete --dryrun --profile default
+   sibio-channel/sibio_local/ s3://conda/sibio/`; keep the two `mc` notes
+   (`mc ls --json` keys are relative to the listed prefix, and `mc alias ls`
+   must never be printed).
+8. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
+   for a 0.03 % difference in the records.
+9. L: run `ruff format` on changed files only — the repo is not format-clean
+   under the current ruff, and blanket runs rewrite unrelated files.
+10. L: exclude `*/.cache/*` from the channel upload — six conda-index cache
+    objects sit in `s3://conda/sibio/`; `--exclude` also spares them from
+    `--delete`, so remove them once by hand.

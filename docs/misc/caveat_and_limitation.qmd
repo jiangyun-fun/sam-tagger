@@ -147,6 +147,18 @@ author: "Yun Jiang"
     unknown — conda-build did not keep that download.
 55. M: the report commit of the 0.10.1 release stays local; the release
     push published everything before it.
+56. H: `aws s3 sync --delete` removes every remote object that has no local
+    counterpart. The guards cover an empty source and a wrong profile only.
+    So run the `--dryrun` form first when `sibio_local/` changed by hand.
+57. M: `aws s3 sync` copies a file only if its size differs or its local mtime
+    is newer than the remote object. A same-size rewrite with an unchanged
+    mtime stays unpublished.
+58. M: `pixi run upload` uses the conda-forge AWS CLI 2.43.2 of the workspace
+    env. The global CLI 2.24.0 is a different release. Both passed the
+    dry-run.
+59. M: the self-test wrote to the production bucket with the `default`
+    profile — three objects and one directory under
+    `s3://conda/aws-sync-selftest-20261208/`. All four are removed.
 
 ## limitation
 
@@ -219,3 +231,12 @@ author: "Yun Jiang"
     the full BAMs of the S34_1 sample.
 35. L: The `0x10` path was tested on a two-read alignment and on random
     records, not on a real paired-end BAM.
+36. H: I did not run the real `pixi run upload`. The verification covers the
+    dry-run, each guard, and the scratch prefix.
+37. M: A sync that fails in the middle was not tested.
+38. M: The `publish-to-local-channel` skill in conda-recipes still describes
+    the `mc` flow. It is outside this change.
+39. M: I did not inspect the content of the debug log that the second scratch
+    cycle uploaded to the scratch prefix for some seconds.
+40. L: The `mc` alias `seaweed-sibio` and the global `mc` binary stay in
+    place. Nothing in this workspace uses them now.

@@ -1508,3 +1508,45 @@ Environments: none new. Git: sam-tagger commits `42a7731`, `e7f70e1`,
 the report commit on `main` is local. conda-recipes `c8f1e6a`, `189d576` local.
 seaweedfs_0823 `2aabeb4` (no remote). Project memory: the note on the defect
 updated. Scratch: `/tmp/samtagger_release_0.10.1/`.
+
+## replace mc mirror with aws s3 sync in the channel deploy script
+
+```
+level: medium
+date: 2026-12-08
+cross-repo: /bioproj/tools/github/sam-tagger (primary), /bioproj/data/seaweedfs_0823
+```
+
+### description
+
+Implement rolling recommendation 2 of 2026-11-30: the publish script of the
+sibio channel workspace (`/bioproj/data/seaweedfs_0823`) uses
+`aws s3 sync --delete` instead of the archived `mc`, and the AWS CLI becomes a
+dependency of that workspace. No file of this repository changes except the
+docs.
+
+### result
+
+1. Implemented: `deploy_conda_channel.sh` takes an AWS CLI profile, requires `endpoint_url`, passes the endpoint to both sync passes, and uploads before it deletes.
+2. Added: `awscli = "2.*"` to the workspace `pixi.toml` (conda-forge 2.43.2, AWS CLI v2). The `upload` task passes the profile `default`.
+3. Updated: the README section "sibio conda channel" of the workspace.
+4. Verified: the dry-run of both passes prints nothing for 151 local files and 151 remote objects. `mc mirror --dry-run` agrees.
+5. Verified: each guard, the task wiring, shellcheck 0.11.0, and two scratch cycles (upload, multipart, `--delete`) with the workspace CLI. All scratch objects are removed.
+6. Reviewed: the code-reviewer agent found four LOW notes. Three are adopted: the endpoint flag, the two passes, and the `find` comment.
+7. Not run: the real `pixi run upload`.
+
+### change
+
+Files (in `/bioproj/data/seaweedfs_0823`): updated
+`sibio-channel/deploy_conda_channel.sh`, `pixi.toml`, `pixi.lock`, `README.md`,
+`docs/misc/requirements_audit.qmd`; created
+`docs/plans/20261208-181306_aws-s3-sync-deploy.plan.qmd`,
+`docs/plans/20261208-183706_aws-s3-sync-deploy.report.qmd` (rendered, HTML not
+committed), `docs/misc/caveat_and_limitation.qmd`. In this repository: updated
+`docs/misc/requirements_audit.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/caveat_and_limitation.qmd`. Packages: `awscli 2.43.2 →
+pixi:seaweedfs_0823` (default env). Environments: none new. Remote:
+`s3://conda/aws-sync-selftest-20261208/` and `…20261208b/` written and
+removed. Git: seaweedfs_0823 `956f991` plus one docs commit on `main`, local;
+one docs commit on `main` here, local. Project memory: `sibio-channel-publish.md`
+and `MEMORY.md` updated (the publish path is now `aws`).
