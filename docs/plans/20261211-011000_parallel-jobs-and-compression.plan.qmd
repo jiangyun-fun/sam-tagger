@@ -52,52 +52,72 @@ sam-tagger:
 1. `reference_shards` splits the header reference list into contiguous,
    balanced shards, so `annotate` shard BAMs concatenate in coordinate
    order.
-2. A shard runs in a `spawn` worker: the parent reads only the header, closes
-   the file, and each worker starts a fresh interpreter that opens its own
-   readers. Workers are module-level functions with picklable arguments.
+2. A shard runs in a **spawn** worker: the parent reads only the header,
+   closes the file, and each worker starts a fresh interpreter that opens
+   its own readers. Workers are module-level functions with picklable
+   arguments. The spawn context replaced fork because forked workers
+   deadlocked under pytest's stdout capture; the CLI entry point has the
+   `__main__` guard, and library callers must provide one.
 3. Output merges:
    - `pileup`: concat shard Parquet, sort `(seq_name, pos, alt)`.
    - `qc-summary`: concat, sort `seq_name`; length dist sorts
      `(seq_name, metric, value)`.
    - `error-stats`: concat each of the eight tables, sort by its keys
      (`(seq_name, position)`, `(seq_name, ref, alt)`, or `seq_name`).
-   - `annotate`: copy the shard BAM records into one writer in shard order.
+   - `annotate`: copy the shard BAM records into one writer in shard order;
+     the last shard also emits the coordinate-less records through
+     `fetch("*")`, which `fetch(name)` never returns.
 4. `jobs > 1` requires an index (clear error otherwise) and rejects the
    FASTQ side outputs of `annotate` (a per-read stream has no meaningful
-   merge).
+   merge). `jobs < 1` raises `ValueError` (`_check_jobs`).
 5. `error-stats` builds its config against the full header, then restricts
    the per-feature maps to the shard, so no spurious "not in header"
    warnings appear and the dense tables hold only shard references.
+6. Zero-fill grids: the merged `tc_stats`, `ap_stats` and `nb_stats` are
+   built from the **configured** reference set (union with observed refs),
+   not from what the shards happened to observe. The NB total row is last.
+   A shard with no configured reference writes no part file; the merge
+   tolerates a missing part.
+7. `annotate` validates the full config once in the parent before any
+   worker starts, so a bad config fails the same way at any `jobs` value.
 
 ## steps
 
-1. Write failing tests: each command gives identical output at `jobs=1`
+1. Wrote failing tests: each command gives identical output at `jobs=1`
    and `jobs=3`; a missing index raises; FASTQ with `jobs>1` raises;
-   `compression-level 1` writes a valid BAM.
-2. Implement `src/sam_tagger/parallel.py` (shards, fork runner, Parquet
-   merge) and the per-command shard paths in `lib.py`.
-3. Add the CLI arguments.
-4. Run the gates in the dev env: lint, typecheck, pytest.
-5. Code review, then commit.
-6. Change the two ecsngsqc rule inputs; check the DAG with
-   `--generate-only` and commit.
-7. Report, audit, rolling state, caveats.
+   `jobs=0` raises; `compression-level` changes the file size; CRAM output
+   merges.
+2. Implemented `src/sam_tagger/parallel.py` (shards, spawn runner, Parquet
+   and BAM merging) and the per-command shard paths in `lib.py`.
+3. Added the CLI arguments (`--jobs`, `--compression-level`).
+4. Ran lint, typecheck and pytest in the dev env; the suite reached 250
+   tests with 19 in `tests/test_jobs.py`.
+5. Two code-review passes (python-reviewer): four HIGH defects and one
+   residual HIGH were found and fixed; each fix gained a regression test.
+6. Changed the two ecsngsqc rule inputs and their kinds, then ran the demo
+   DAG (78 of 78 steps).
+7. Measured the sharded runs on the 2 % subset, wrote the report, the
+   audit entry, the rolling state and the caveats.
 
 ## risks
 
 1. A merge bug that changes rows silently; every merge is tested by
-   `DataFrame.equals` against the `jobs=1` output.
-2. Fork with htslib; the parent opens no alignment file before forking.
+   `DataFrame.equals` against the `jobs=1` output, and the real subset
+   pileup compared equal at jobs=1 and jobs=4.
+2. Worker start failures from an unguarded `__main__`: documented in
+   `usage.qmd`; the CLI launcher is guarded.
 3. The `annotate` merge costs a full read and write pass (about 11.7 s per
-   2.2 M reads), so its speedup is about 1.6 times at four jobs, not 3.
+   2.2 M reads), so its speedup is about 1.5 times at four jobs, not 3.
 4. The workflow change alters the input BAM of two production rules; the
-   output equality was verified on one record only.
+   output equality was verified on one record's 2 % subset and the demo
+   DAG only.
 
 ## verification
 
-1. `pytest` passes; each new equality test compares `jobs=1` against
-   `jobs=3` with `DataFrame.equals`.
-2. lint and typecheck are clean.
-3. The DAG of ecsngsqc generates with the new inputs.
-4. The measured wall times of the sharded runs are recorded in the
-   report.
+1. `pytest`: 250 passed; `tests/test_jobs.py` compares `jobs=1` against
+   `jobs=3` with `DataFrame.equals` for every command.
+2. `ruff check .` clean; `pyright` 0 errors.
+3. The ecsngsqc demo DAG ran 78 of 78 steps; the S26_2_1 rule metadata
+   shows the cs BAM as the all-tier input.
+4. The measured wall times of the sharded runs are recorded in the report
+   (`20261211-013000_parallel-jobs-and-compression.report.qmd`).
