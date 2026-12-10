@@ -159,6 +159,15 @@ author: "Yun Jiang"
 59. M: the self-test wrote to the production bucket with the `default`
     profile — three objects and one directory under
     `s3://conda/aws-sync-selftest-20261208/`. All four are removed.
+60. M: the 22:00 one-shot fires about 90 s early (21:59) — the scheduler's
+    fixed offset for a job pinned to :00.
+61. M: the one-shot runs only while a Claude Code session in this directory
+    is open and idle; a missed durable task surfaces for catch-up at the
+    next launch.
+62. M: only the two :10000 URLs named in the brief are authorized reads on
+    stable prod; any other :10000 request needs the user's confirmation.
+63. L: the three S26 run times are quoted from the benchmark page; this turn
+    did not verify them.
 
 ## limitation
 
@@ -240,3 +249,9 @@ author: "Yun Jiang"
     cycle uploaded to the scratch prefix for some seconds.
 40. L: The `mc` alias `seaweed-sibio` and the global `mc` binary stay in
     place. Nothing in this workspace uses them now.
+41. M: This turn scheduled the analysis only; it measured nothing and
+    answered neither question.
+42. L: The workflow source of the S26 rules was not located on this machine
+    — no `S26_1` hit under `/bioproj/tools/github`, and `ecsngsqc_0902` and
+    `snakeforge` do not reference sam-tagger; the task takes the path from
+    the record.

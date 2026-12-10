@@ -1550,3 +1550,30 @@ pixi:seaweedfs_0823` (default env). Environments: none new. Remote:
 removed. Git: seaweedfs_0823 `956f991` plus one docs commit on `main`, local;
 one docs commit on `main` here, local. Project memory: `sibio-channel-publish.md`
 and `MEMORY.md` updated (the publish path is now `aws`).
+
+## schedule the pileup depth-cap and S26 performance analysis
+
+```
+level: medium
+date: 2026-12-10
+```
+
+### description
+
+Schedule a one-shot Claude task at 22:00 today. It must answer, with deep
+measured evidence, whether a per-position depth cap of 1000 in
+`sam-tagger pileup` is a good design and speeds up the named sample, and
+propose other performance optimizations for the S26 annotate, error-stats
+and qc-summary rules.
+
+### result
+
+1. Scheduled the one-shot task `5c3a3f23` for 2026-12-10 21:59 (`0 22 10 12 *`): depth-cap question, S26 timings, prior measurements, scratch dir, deliverables.
+2. Fixed the scope in the brief: :10000 reads only for the two named URLs, and no implementation, release, or workspace change before the user confirms.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`. Task store:
+`.claude/scheduled_tasks.json` (durable, excluded from git). Git: one local
+docs commit. Packages, environments: none.
