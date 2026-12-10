@@ -1,0 +1,14 @@
+---
+title: "Next sync log"
+author: "Yun Jiang"
+---
+
+## 2026-12-10
+
+1. Expired: recommendation 4 (per-reference parallelism, an estimate) — the
+   measured item replaces it as next 2.
+2. New: next 1 (run error-stats and qc-summary on the cs BAM), next 2
+   (`--jobs` sharding), next 4 (error-stats sparse output), next 5 (annotate
+   compression level), recommendation 4 (do not add a depth cap for speed).
+3. Reworded: next 12 (the local docs commits) now also names this report.
+4. Carried unchanged: the other 16 items.

@@ -1577,3 +1577,40 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/caveat_and_limitation.qmd`. Task store:
 `.claude/scheduled_tasks.json` (durable, excluded from git). Git: one local
 docs commit. Packages, environments: none.
+
+## answer the pileup depth-cap and S26 performance questions
+
+```
+level: high
+date: 2026-12-10
+```
+
+### description
+
+Answer, with measured evidence, whether a per-position depth cap of 1000 in
+`sam-tagger pileup` significantly speeds up the named sample and is a good
+design, and propose other optimizations for the S26 annotate, error-stats and
+qc-summary rules. Refuting the cap is an acceptable outcome.
+
+### result
+
+1. Measured the sample: 108 M reads at 2,317 times mean depth; 64.8 % of positions and 56.8 % of counted bases exceed 1000.
+2. Refuted the cap for speed: 57 % fewer counted bases buy 5 %, the read-skip prototype is 15 % slower, and the cap removes evidence and biases by file order.
+3. Measured the S26 stage at 7,773 s of a 22,399 s pipeline on the critical path; profiles, resources and rule commands are in the report.
+4. Found that error-stats and qc-summary give ten equal outputs from the cs BAM, which removes an annotate dependency and saves 58 min per record.
+5. Measured per-reference sharding at 3.0 to 3.3 times on four processes for annotate, qc-summary and pileup, and 1.06 times for error-stats.
+6. Proposed ranked optimizations; no code, version, workflow or env change was made.
+
+### change
+
+Files: created
+`docs/plans/20261210-222800_pileup-depth-cap-and-s26-perf.plan.qmd` and
+`docs/plans/20261210-223000_pileup-depth-cap-and-s26-perf.report.qmd`
+(rendered; HTML not committed); updated
+`docs/misc/requirements_audit.qmd`,
+`docs/misc/next_and_recommendation.qmd`,
+`docs/misc/caveat_and_limitation.qmd`; created
+`docs/misc/next_sync_log.qmd`. Scratch:
+`/bioproj/t/20261210.agent.sam-tagger-perf/` (git, pixi env, `out/`
+measurements). Git: one local docs commit. Packages: scratch pixi env only.
+No repository code, workflow or pipeline workspace change.

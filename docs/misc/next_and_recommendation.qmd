@@ -5,63 +5,63 @@ author: "Yun Jiang"
 
 ## next
 
-1. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
+1. H: ecsngsqc: run error-stats and qc-summary on the S25_4 cs BAM,
+   beside annotate — ten outputs verified equal; saves ~58 min per record.
+2. H: add a per-reference `--jobs` sharding option to annotate, pileup and
+   qc-summary — measured 3.0 to 3.3 times on four processes.
+3. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
    table loses 27 % of its rows and every `alt = N` row; S34_1 drops from
    3 h to 55 min per BAM.
-2. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
+4. M: error-stats: write only the shard's references — the dense 9.33 M-row
+   tables cap sharding at 1.06 times.
+5. M: annotate: expose the BAM compression level — level 1 halves the write
+   stage (~10 min of 71), at +15 % size.
+6. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-3. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
+7. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
    `amplification_primer_*_seq` columns from the generated config (rename to
    `amp_primer_*` in the same change) and pass `--fasta` to the AP rules (S31
    annotate + any qc-summary call).
-4. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
+8. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
    `--fasta`, migrate qc-summary `_pct` column reads to `_rate`, and switch the
    S37_1 explicit-flags workaround to `--prefix`.
-5. M: pin the suite invocation to the dev env (or add pytest to the default
+9. M: pin the suite invocation to the dev env (or add pytest to the default
    env) — bare `pixi run test` resolves pytest from the global pixi bin and
    fails at collection.
-6. M: decide whether supplementary (0x800) records count in read-level
-   metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-7. M: run `pixi run upload` once from `/bioproj/data/seaweedfs_0823` with the
-   new script — the dry-run of 2026-12-08 lists no delete, and the real run
-   copies only the reindexed files.
-8. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
-   or more — `out/all.lost.solid.parquet` in the scratch directory of
-   2026-12-01.
-9. L: push the local docs commit of the 0.10.1 report and the local
-   conda-recipes commits (0.10.0 and 0.10.1 recipe bumps, audit mirrors) —
-   all are local only.
-10. L: push `seaweedfs_0823` `main` — it is 7 commits ahead of `origin/main`
-    after the AWS CLI change.
+10. M: decide whether supplementary (0x800) records count in read-level
+    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
+11. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+    or more — `out/all.lost.solid.parquet` in the scratch directory of
+    2026-12-01.
+12. L: push the local docs commits of the 0.10.1 and S26 performance reports
+    and the local conda-recipes commits (0.10.0 and 0.10.1 recipe bumps,
+    audit mirrors) — all are local only.
 
 ## recommendation
 
 1. H: ecsngsqc: drop or repair the 27 misplaced R1 records (fwd, POS 1,
    NM>=20, AS~len — e.g. at S23) — they manufacture the N-heavy error
    profile reported as mismatches.
-2. M: report the bwa-mem2 placement defect upstream with the local repro
+2. M: replace `mc mirror --remove` with `aws s3 sync --delete` in
+   `deploy_conda_channel.sh` — the AWS CLI 2.24 and the `[default]` profile
+   for the endpoint are in place.
+3. M: report the bwa-mem2 placement defect upstream with the local repro
    recipe (fwd read, true window at ref pos 2-4 -> POS 1 + wrong MD/NM +
    kept AS; scripts in /tmp/samtagger_debug/).
-3. M: add per-reference process parallelism and per-reference output writing
-   to the pileup (investigation estimates: ÷5 to 6 on 6 cores; 4.3 GB now).
-4. M: add a `to_n` column (or N split) to error.parquet so pairloom-
+4. M: do not add a pileup depth cap for speed — the measured ceiling is 5 %,
+   the read-skip prototype is 15 % slower; if a memory cap is still wanted,
+   mirror samtools `-d` (default 8000) and document the file-order bias.
+5. M: add a `to_n` column (or N split) to error.parquet so pairloom-
    unresolved N calls stay separable from true substitutions.
-5. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
+6. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
    report it as not applicable — no row of the variant table can be PASS.
-6. M: submit sam-tagger 0.10.1 to bioconda — the recipe is ready; use the
+7. M: submit sam-tagger 0.10.1 to bioconda — the recipe is ready; use the
    conda-recipes `upload-to-bioconda` skill.
-7. M: update the `publish-to-local-channel` skill in conda-recipes to the AWS
-   CLI flow — `pixi run upload` takes the profile `default`; the read-only
-   check is `aws s3 sync --delete --dryrun --profile default
-   sibio-channel/sibio_local/ s3://conda/sibio/`; keep the two `mc` notes
-   (`mc ls --json` keys are relative to the listed prefix, and `mc alias ls`
-   must never be printed).
-8. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
-   for a 0.03 % difference in the records.
-9. L: run `ruff format` on changed files only — the repo is not format-clean
-   under the current ruff, and blanket runs rewrite unrelated files.
-10. L: exclude `*/.cache/*` from the channel upload — six conda-index cache
-    objects sit in `s3://conda/sibio/`; `--exclude` also spares them from
-    `--delete`, so remove them once by hand.
+8. L: add two lines to the publish skill: `mc ls --json` keys are relative
+   to the listed prefix, and `mc alias ls` must never be printed.
+9. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
+    for a 0.03 % difference in the records.
+10. L: run `ruff format` on changed files only — the repo is not format-clean
+    under the current ruff, and blanket runs rewrite unrelated files.

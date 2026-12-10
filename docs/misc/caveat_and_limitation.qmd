@@ -168,6 +168,18 @@ author: "Yun Jiang"
     stable prod; any other :10000 request needs the user's confirmation.
 63. L: the three S26 run times are quoted from the benchmark page; this turn
     did not verify them.
+64. H: the shares and the ranking come from a 2 % reference subset (2.2 M of
+    108 M reads); the full pileup ran once, but the three S26 rules were not
+    rerun on the full BAM.
+65. M: the machine carried a load of 7 to 13 from other users during every
+    measurement; only same-time ratios are reliable.
+66. M: the cap prototype enforces the cap on flushed counters only, so its
+    wall time is an upper bound on the gain and its output change a lower
+    bound.
+67. M: the dependency removal is verified on one record's 2 % subset (ten
+    outputs equal), not on another record or the full BAM.
+68. L: the compression-level gain for annotate is derived from its profile
+    share, not measured on annotate itself.
 
 ## limitation
 
@@ -255,3 +267,14 @@ author: "Yun Jiang"
     — no `S26_1` hit under `/bioproj/tools/github`, and `ecsngsqc_0902` and
     `snakeforge` do not reference sam-tagger; the task takes the path from
     the record.
+43. H: The cap alternatives (seeded hash sampling, exact per-base masking)
+    were not implemented; the refutation covers the read-skip form and the
+    counted-base path.
+44. M: error-stats sharding was measured with a header-preserving extraction
+    only; a reheadered shard was not tested.
+45. M: The full pileup covers one sample; other samples' depth distributions
+    may differ.
+46. L: py-spy samples Python frames only; C time is attributed to the calling
+    line, so the splits are approximate.
+47. L: The S26 timings are quoted from the benchmark page; the rules were not
+    rerun on the full BAM.
