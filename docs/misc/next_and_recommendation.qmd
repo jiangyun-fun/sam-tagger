@@ -5,39 +5,34 @@ author: "Yun Jiang"
 
 ## next
 
-1. H: ecsngsqc: run error-stats and qc-summary on the S25_4 cs BAM,
-   beside annotate — ten outputs verified equal; saves ~58 min per record.
-2. H: add a per-reference `--jobs` sharding option to annotate, pileup and
-   qc-summary — measured 3.0 to 3.3 times on four processes.
-3. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
+1. H: release sam-tagger with `--jobs` (version bump, sibio channel, recipe), then
+   pass `--jobs {threads}` in the ecsngsqc S26 rules under the env pin.
+2. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
    table loses 27 % of its rows and every `alt = N` row; S34_1 drops from
    3 h to 55 min per BAM.
-4. M: error-stats: write only the shard's references — the dense 9.33 M-row
-   tables cap sharding at 1.06 times.
-5. M: annotate: expose the BAM compression level — level 1 halves the write
-   stage (~10 min of 71), at +15 % size.
-6. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
-   read the flag once, keep the reference names in a list, add a fast path
-   for reads whose bases all pass; 43 min alone against 31 min for the
-   prototype.
-7. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
+3. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
    `amplification_primer_*_seq` columns from the generated config (rename to
    `amp_primer_*` in the same change) and pass `--fasta` to the AP rules (S31
    annotate + any qc-summary call).
-8. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
+4. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
    `--fasta`, migrate qc-summary `_pct` column reads to `_rate`, and switch the
    S37_1 explicit-flags workaround to `--prefix`.
-9. M: pin the suite invocation to the dev env (or add pytest to the default
+5. M: pin the suite invocation to the dev env (or add pytest to the default
    env) — bare `pixi run test` resolves pytest from the global pixi bin and
    fails at collection.
-10. M: decide whether supplementary (0x800) records count in read-level
-    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-11. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
-    or more — `out/all.lost.solid.parquet` in the scratch directory of
-    2026-12-01.
-12. L: push the local docs commits of the 0.10.1 and S26 performance reports
-    and the local conda-recipes commits (0.10.0 and 0.10.1 recipe bumps,
-    audit mirrors) — all are local only.
+6. M: decide whether supplementary (0x800) records count in read-level
+   metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
+7. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
+   read the flag once, keep the reference names in a list, add a fast path
+   for reads whose bases all pass; 43 min alone against 31 min for the
+   prototype.
+8. M: run the sharded S26 rules on one real record to confirm the cs-BAM
+   inputs and `--jobs` end to end beyond the demo and the 2 % subset.
+9. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+   or more — `out/all.lost.solid.parquet` in the scratch directory of
+   2026-12-01.
+10. L: push the local docs commits of the 0.10.1, S26 performance and
+    `--jobs` work and the local conda-recipes commits — all are local only.
 
 ## recommendation
 

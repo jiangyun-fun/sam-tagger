@@ -1614,3 +1614,38 @@ Files: created
 `/bioproj/t/20261210.agent.sam-tagger-perf/` (git, pixi env, `out/`
 measurements). Git: one local docs commit. Packages: scratch pixi env only.
 No repository code, workflow or pipeline workspace change.
+
+## implement per-reference jobs and the S26 metric rewiring
+
+```
+level: high
+date: 2026-12-11
+cross-repo: /bioproj/tools/github/sam-tagger (primary), /bioproj/tools/workflow/ecsngsqc_1020
+```
+
+### description
+
+Implement the measured recommendations of 2026-12-10: a per-reference
+`--jobs` option for the four subcommands with exact output merging,
+shard-restricted error-stats tables, an annotate compression level, and the
+S26 metric rules reading the S25_4 cs BAM instead of the annotated BAM.
+
+### result
+
+1. Added `--jobs` to annotate, error-stats, pileup and qc-summary (spawn workers over contiguous reference shards, merged outputs).
+2. Added `--compression-level` to annotate (pysam `format_options`; BAM only).
+3. Restricted the error-stats config and dense tables to the shard, so sharding shortens it.
+4. Added `tests/test_jobs.py`: output equality at jobs=1 and jobs=3 for all four commands, an index-required test, a FASTQ-rejection test and a compression test; 250 tests pass, lint and pyright clean.
+5. Changed the ecsngsqc S26_2_1/S26_3_1 inputs to the metrics BAM (cs BAM for the all tier); the demo DAG ran 78 of 78 steps with the cs BAM as the all-tier input.
+
+### change
+
+Files: created `src/sam_tagger/parallel.py`, `tests/test_jobs.py`; updated
+`src/sam_tagger/lib.py`, `src/sam_tagger/cli.py`, `docs/usage.qmd`, this
+file, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/caveat_and_limitation.qmd`; created
+`docs/plans/20261211-011000_parallel-jobs-and-compression.plan.qmd` and the
+report. Cross-repo: `workflows/ecsngsqc/{bam_status.csv,config.py,rules.py}`
+in `/bioproj/tools/workflow/ecsngsqc_1020/ecsngsqc_1020` (commit `b109de1`)
+plus its audit mirror. Git: one local docs commit here plus the feature
+commits. Packages, environments: none.

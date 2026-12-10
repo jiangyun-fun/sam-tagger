@@ -180,6 +180,17 @@ author: "Yun Jiang"
     outputs equal), not on another record or the full BAM.
 68. L: the compression-level gain for annotate is derived from its profile
     share, not measured on annotate itself.
+69. H: `--jobs` uses the spawn start method — a custom caller without an
+    `if __name__ == "__main__":` guard fails at worker start.
+70. H: at jobs>1 the error-stats parent holds the concatenated tables —
+    4.72 GB peak on the 2 % subset; larger outputs need more memory.
+71. M: shard parts are written under `$TMPDIR` and need free disk about the
+    size of the outputs.
+72. M: the sharded wall times came from a machine at load 36 to 46 — the
+    ratios are a lower bound, not an idle-machine figure.
+73. M: the S26 rewiring is verified on the demo DAG and one 2 % subset, not
+    on a full record.
+74. L: compression level 1 trades a 15 % larger BAM for the shorter write.
 
 ## limitation
 
@@ -278,3 +289,12 @@ author: "Yun Jiang"
     line, so the splits are approximate.
 47. L: The S26 timings are quoted from the benchmark page; the rules were not
     rerun on the full BAM.
+48. M: No release was made — the installed package has no `--jobs` and no
+    `--compression-level`.
+49. M: Full-scale equality was checked for the pileup only (one jobs=1 full
+    run); the other commands were compared on fixtures and the 2 % subset.
+50. L: The merge step was not profiled separately from the processing.
+51. L: The CRAM output merge was tested on a tiny fixture only.
+52. M: The ecsngsqc change alters the inputs of two production rules; only
+    the demo and one 2 % subset were checked.
+53. L: The test suite ran on the dev env's python and pysam versions only.

@@ -1,0 +1,103 @@
+---
+title: "Per-reference jobs, error-stats sharding and BAM compression level"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+---
+
+## objective
+
+Implement the measured performance recommendations of 2026-12-10 in
+sam-tagger:
+
+1. `--jobs N` on `pileup`, `qc-summary`, `error-stats` and `annotate`:
+   per-reference process sharding with exact output merging.
+2. `error-stats` writes only the references of its shard, so sharding
+   shortens it.
+3. `annotate --compression-level`, applied to the BAM writer.
+4. The ecsngsqc rules `S26_2_1` and `S26_3_1` read the S25_4 cs BAM for the
+   `all` tier (ten outputs verified equal on 2026-12-10).
+
+## background
+
+1. Measured: four processes over four contiguous reference shards gave
+   3.0 to 3.3 times on `annotate`, `qc-summary` and `pileup`; `error-stats`
+   gave 1.06 times because every process writes the dense 9.33 M-row tables.
+2. Measured: `level=1` halves the pysam write path (11.74 s to 6.06 s per
+   2.2 M reads, +15 % size).
+3. sam-tagger has no threading; the readers and writers take no thread
+   argument (`src/sam_tagger/lib.py:54-79`).
+4. The commands read their inputs with `fetch(until_eof=True)`, so a shard
+   needs a reference filter and an index for `fetch(name)`.
+
+## scope
+
+- sam-tagger: CLI arguments, sharded processing and merging, tests, docs.
+- ecsngsqc_1020: two rule input expressions; no env change.
+- Not in scope: a version bump, tag, release, or any change to a record
+  workspace.
+
+## design
+
+1. `reference_shards` splits the header reference list into contiguous,
+   balanced shards, so `annotate` shard BAMs concatenate in coordinate
+   order.
+2. A shard runs in a `spawn` worker: the parent reads only the header, closes
+   the file, and each worker starts a fresh interpreter that opens its own
+   readers. Workers are module-level functions with picklable arguments.
+3. Output merges:
+   - `pileup`: concat shard Parquet, sort `(seq_name, pos, alt)`.
+   - `qc-summary`: concat, sort `seq_name`; length dist sorts
+     `(seq_name, metric, value)`.
+   - `error-stats`: concat each of the eight tables, sort by its keys
+     (`(seq_name, position)`, `(seq_name, ref, alt)`, or `seq_name`).
+   - `annotate`: copy the shard BAM records into one writer in shard order.
+4. `jobs > 1` requires an index (clear error otherwise) and rejects the
+   FASTQ side outputs of `annotate` (a per-read stream has no meaningful
+   merge).
+5. `error-stats` builds its config against the full header, then restricts
+   the per-feature maps to the shard, so no spurious "not in header"
+   warnings appear and the dense tables hold only shard references.
+
+## steps
+
+1. Write failing tests: each command gives identical output at `jobs=1`
+   and `jobs=3`; a missing index raises; FASTQ with `jobs>1` raises;
+   `compression-level 1` writes a valid BAM.
+2. Implement `src/sam_tagger/parallel.py` (shards, fork runner, Parquet
+   merge) and the per-command shard paths in `lib.py`.
+3. Add the CLI arguments.
+4. Run the gates in the dev env: lint, typecheck, pytest.
+5. Code review, then commit.
+6. Change the two ecsngsqc rule inputs; check the DAG with
+   `--generate-only` and commit.
+7. Report, audit, rolling state, caveats.
+
+## risks
+
+1. A merge bug that changes rows silently; every merge is tested by
+   `DataFrame.equals` against the `jobs=1` output.
+2. Fork with htslib; the parent opens no alignment file before forking.
+3. The `annotate` merge costs a full read and write pass (about 11.7 s per
+   2.2 M reads), so its speedup is about 1.6 times at four jobs, not 3.
+4. The workflow change alters the input BAM of two production rules; the
+   output equality was verified on one record only.
+
+## verification
+
+1. `pytest` passes; each new equality test compares `jobs=1` against
+   `jobs=3` with `DataFrame.equals`.
+2. lint and typecheck are clean.
+3. The DAG of ecsngsqc generates with the new inputs.
+4. The measured wall times of the sharded runs are recorded in the
+   report.

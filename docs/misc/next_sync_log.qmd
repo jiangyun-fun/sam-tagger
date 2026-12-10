@@ -12,3 +12,13 @@ author: "Yun Jiang"
    compression level), recommendation 4 (do not add a depth cap for speed).
 3. Reworded: next 12 (the local docs commits) now also names this report.
 4. Carried unchanged: the other 16 items.
+
+## 2026-12-11
+
+1. Expired: next 1 (metrics BAM for the S26 rules, done in the workflow
+   commit b109de1), next 2 (`--jobs` sharding), next 4 (error-stats
+   shard-restricted tables), next 5 (annotate compression level).
+2. New: next 1 (release with `--jobs` and wire `--jobs {threads}`), next 8
+   (run the sharded rules on a real record).
+3. Reworded: next 10 (the local commits) now also names the `--jobs` work.
+4. Carried unchanged: the recommendation list and the other 9 next items.

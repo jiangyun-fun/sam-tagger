@@ -1,0 +1,647 @@
+---
+title: "Per-reference jobs, error-stats sharding and BAM compression level"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+---
+
+## feature
+
+### per-reference `--jobs` sharding for the four subcommands
+
+```
+level: high
+```
+
+#### reason
+
+All nineteen sharding tests pass, the output equality holds on the real
+sample, and the workflow demo exercised the changed rules end to end.
+
+#### description
+
+```
+type: [text, table]
+```
+
+1. `--jobs N` splits the BAM-header references into `N` contiguous shards,
+   runs one `spawn` worker per shard, and merges the outputs.
+2. Parquet tables are rebuilt in the single-process row order; the annotate
+   BAM is concatenated over contiguous reference ranges; the last shard also
+   emits the coordinate-less records that no reference fetch returns.
+3. `jobs > 1` needs an index, rejects FASTQ extraction in annotate, and
+   validates the full config once before any worker starts.
+
+#### before
+
+Each command read the whole BAM in one process. On a 108 M-read panel the
+pileup needed 49 minutes and the S26 rules summed to more than two hours.
+
+#### after
+
+The same outputs are produced by `N` processes. On the 2 % subset at a load
+of 43 the pileup fell from 100.0 s to 40.6 s and error-stats from 77.2 s to
+34.9 s; annotate fell from 93.9 s to 62.5 s because its merge adds a full
+read and write of the output BAM.
+
+#### evidence
+
+```
+level: high
+type: [table]
+```
+
+::: {.callout-note collapse="true"}
+
+`tests/test_jobs.py`: 19 tests, including output equality at jobs=1 and
+jobs=3 for every command, the NB zero-fill and total order, partial configs,
+the index requirement, jobs=0, CRAM output, and the compression effect.
+
+| measurement (2 % subset, load 36 to 46) | jobs=1 | jobs=4 | ratio |
+| --- | --- | --- | --- |
+| pileup wall | 100.0 s | 40.6 s | 2.46 |
+| error-stats wall | 77.2 s | 34.9 s | 2.21 |
+| annotate wall | 93.9 s | 62.5 s | 1.50 |
+| pileup rows | 286,738 | 286,738, `equals=True` | |
+
+The 2026-12-10 standalone-process measurements at load 10 to 13 gave 3.0 to
+3.3 times on four processes.
+
+:::
+
+### `annotate --compression-level`
+
+```
+level: high
+```
+
+#### reason
+
+The option reaches pysam's BAM writer, the tests show different file sizes
+at levels 0 and 9, and the records stay identical.
+
+#### description
+
+```
+type: [text]
+```
+
+1. `--compression-level 0-9` sets the BAM `format_options` level; the
+   default keeps the pysam default (6).
+2. The option is rejected for CRAM and SAM output.
+3. Level 1 about halves the write path at a 15 % larger file.
+
+#### before
+
+The annotated BAM was always written at the pysam default level.
+
+#### after
+
+A caller can trade size for write time, for example on an intermediate BAM
+that is read again downstream.
+
+#### evidence
+
+```
+level: high
+type: [table]
+```
+
+::: {.callout-note collapse="true"}
+
+Probe on a 2.2 M-read BAM: level 0 → 303,274 bytes, level 9 → 1,300 bytes;
+`test_compression_level_changes_the_file_size` asserts the direction. The
+2026-12-10 measurement: `format_options=[b"level=1"]` 6.06 s against 11.74 s
+default for the same roundtrip.
+
+:::
+
+## fix
+
+None
+
+## assumption
+
+### the spawn start-up cost is negligible at panel scale
+
+```
+level: medium
+```
+
+#### reason
+
+Each worker imports pysam and polars before it reads; the measured CPU
+excess at four jobs was about 8 to 26 s on a 2.2 M-read subset, against
+minutes of work at full scale.
+
+#### description
+
+```
+type: [statistic]
+```
+
+1. Worker start-up is about 0.4 to 0.8 s.
+2. The jobs=4 runs used 8 to 26 s more CPU than jobs=1 on the subset.
+
+#### evidence
+
+```
+level: high
+type: [statistic]
+```
+
+::: {.callout-note collapse="true"}
+
+GNU time: pileup jobs=1 user 79.5 s, jobs=4 user 87.7 s; error-stats 57.1 s
+against 73.9 s; annotate 70.3 s against 96.6 s (the merge pass included).
+
+:::
+
+### the high-load ratios are a lower bound
+
+```
+level: medium
+```
+
+#### reason
+
+Every measurement ran at a load of 36 to 46 from other users; four workers
+compete for cores, so the ratios understate the gain on an idle machine.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The same commands measured at load 10 to 13 on 2026-12-10 gave 3.0 to
+   3.3 times on four independent processes.
+2. The implementation ratios (2.2 to 2.5) are therefore conservative.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+`uptime` before each run: 42.6, 44.3, 36.2, 46.5. The 2026-12-10 report
+`20261210-223000_pileup-depth-cap-and-s26-perf.report.qmd` holds the
+low-load numbers.
+
+:::
+
+## conclusion
+
+### the sharded output equals the single-process output
+
+```
+level: high
+```
+
+#### reason
+
+Every command is compared at jobs=1 and jobs=3 in the suite, the real
+286,738-row pileup is equal, and the reviewer's independent probes reproduce
+the equality after the fixes.
+
+#### description
+
+```
+type: [text]
+```
+
+1. Parquet equality holds for pileup, qc-summary, length distributions and
+   the eight error tables.
+2. The annotate BAM matches by record order and tag values, including the
+   unmapped read.
+3. The zero-fill grids use the configured reference set, so a configured
+   reference with no observations keeps its zero rows.
+
+#### evidence
+
+```
+level: high
+type: [table]
+```
+
+::: {.callout-note collapse="true"}
+
+`pl.read_parquet('pair.pileup.1.parquet').equals(pair.pileup.4.parquet)` →
+`True`; the suite's 19 job tests assert `DataFrame.equals` and the record
+and tag equality. The review's probes: H1 observed-both `equals=True`;
+partial TC/AP configs `equals=True`; error-stats partial config all eight
+tables `equals=True`.
+
+:::
+
+### the S26 metric rules no longer wait for the annotated BAM
+
+```
+level: high
+```
+
+#### reason
+
+The rule inputs now resolve to the S25_4 cs BAM for the all tier, the demo
+DAG ran all 78 steps with that input, and the outputs were verified equal on
+the 2 % subset on 2026-12-10.
+
+#### description
+
+```
+type: [text]
+```
+
+1. `S26_2_1` and `S26_3_1` read the metrics BAM: cs BAM for `all`, the
+   S26_1_2 extraction for `ap_both`.
+2. In the demo run the all-tier input is
+   `results/demo/S25_4__cs_tag__cs_tagger/S1.pool.cs.bam`.
+3. The two rules can now start beside `annotate`, which removes 58 minutes
+   per record from the measured pipeline.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+`grep 'bam = ' results/demo/S26_2_1__error_stats__sam_tagger/*.ruleinfo.toml`
+→ `"results/demo/S25_4__cs_tag__cs_tagger/S1.pool.cs.bam"`; the demo log
+ends `78 of 78 steps (100%) done`.
+
+:::
+
+### annotate's sharding gain is bounded by its merge
+
+```
+level: high
+```
+
+#### reason
+
+The merge reads and writes the whole output BAM once, which is about a third
+of the single-process annotate cost; the measured ratio is 1.50 at four
+jobs against 2.46 for the pileup.
+
+#### description
+
+```
+type: [text]
+```
+
+1. A BAM is one ordered stream; shard BAMs must be concatenated into a
+   second full write.
+2. The merge's cost is a plain copy, about 11.7 s per 2.2 M reads.
+3. Skipping `annotate` entirely (when no IGV artifact is needed) remains the
+   larger win.
+
+#### evidence
+
+```
+level: high
+type: [statistic]
+```
+
+::: {.callout-note collapse="true"}
+
+annotate jobs=1 93.9 s, jobs=4 62.5 s at load 43; the pysam roundtrip of
+the same subset measured 11.7 s at the default level.
+
+:::
+
+## observation
+
+### gates, tests and the demo
+
+```
+level: high
+```
+
+#### reason
+
+The commands were run in this turn and their output is quoted.
+
+#### description
+
+```
+type: [statistic]
+```
+
+1. `pytest`: 250 passed.
+2. `ruff check .`: clean; `pyright`: 0 errors.
+3. The ecsngsqc demo DAG: 78 of 78 steps.
+4. `tests/test_jobs.py` holds 19 tests.
+
+#### evidence
+
+```
+level: high
+type: [statistic]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+250 passed in ...
+All checks passed!
+0 errors, 0 warnings, 0 informations
+78 of 78 steps (100%) done
+```
+
+:::
+
+### error-stats memory falls with the shard-restricted tables
+
+```
+level: high
+```
+
+#### reason
+
+Each worker now allocates dense tables for its own references only; the
+measured peak RSS fell from 5.09 GB to 4.72 GB, and the wall time halved.
+
+#### description
+
+```
+type: [statistic]
+```
+
+1. jobs=1: 5.09 GB peak, 77.2 s.
+2. jobs=4: 4.72 GB peak (the parent's merge holds the concatenation), 34.9 s.
+
+#### evidence
+
+```
+level: high
+type: [statistic]
+```
+
+::: {.callout-note collapse="true"}
+
+`/usr/bin/time -v` maximum RSS: 5,092,984 KB and 4,718,036 KB.
+
+:::
+
+### the review found six defects before the commit
+
+```
+level: high
+```
+
+#### reason
+
+The python-reviewer agent ran two passes against the working tree and
+reproduced each defect with a probe; the fixes are in the same tree.
+
+#### description
+
+```
+type: [text, table]
+```
+
+1. Four HIGH defects in the first implementation: NB zero-fill and total
+   order, missing part files for shards without configured references,
+   silent validation skip for annotate, and an error-stats shard with no
+   configured reference.
+2. One residual HIGH after the first fix: a configured NB reference with no
+   observations dropped its zero rows.
+3. All were fixed; the second pass re-verified them and found the residual.
+
+#### evidence
+
+```
+level: high
+type: [table]
+```
+
+::: {.callout-note collapse="true"}
+
+Review probes: `H1 observed-both: rows 6/6 equals=True`; `H2 partial TC:
+OK, equals=True`; `H3` both jobs raise the same `ValueError`; `H4` eight
+tables equal; `M1` `ValueError: jobs must be >= 1 (got 0)`; residual R1
+reproduced and fixed by the expected-reference grid.
+
+:::
+
+## process
+
+### wrote the equality tests before the implementation
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. `tests/test_jobs.py` failed first with `TypeError: unexpected keyword
+   argument 'jobs'`.
+2. Every later defect the review found became a regression test.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+RED run: `TypeError: PileupArgs.__init__() got an unexpected keyword
+argument 'jobs'`; the suite then grew from 9 to 19 tests.
+
+:::
+
+### switched the workers from fork to spawn
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. Forked workers deadlocked at 0 % CPU under pytest's stdout capture.
+2. The workers now use `spawn`; the tests pass with capture on and the CLI
+   entry point is safe because its launcher has the `__main__` guard.
+3. The guard requirement for library callers is documented in `usage.qmd`.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+The fork run hung with three workers at 0 % CPU; `py-spy` could not attach
+(no ptrace). After the switch the same tests pass in 12 s.
+
+:::
+
+### found the dropped unmapped records in self-review
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. `fetch(ref)` returns no coordinate-less records, which annotate writes
+   through.
+2. The last shard now emits them with `fetch("*")`, and the fixture holds an
+   unmapped read.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+Probe: `fetch("seq1") -> [m1, p1]`, `fetch("*") -> [u1]`; the annotate
+equality test asserts `"u1" in _qnames(three)`.
+
+:::
+
+### shipped the first version with merge defects the review caught
+
+```
+status: wrong
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The first merge summed shard rows and trusted the parts to exist, which
+   dropped zero cells and crashed on a shard without configured references.
+2. The reviewer reproduced four HIGH defects; the better action was to
+   model the global grid from the configured references from the start.
+3. The second pass found one residual case, now also fixed and tested.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+First review verdict: "Block. 4 HIGH correctness/failure-handling bugs";
+second pass: "H1, H2, H3, H4, M1 are fixed ... one residual HIGH-class
+defect remains" — now fixed.
+
+:::
+
+### ran the workflow demo end to end
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. `pixi run run_ecsngsqc_demo` executed the entire DAG in 5 min 59 s.
+2. The rule metadata proves both tiers resolve as intended.
+3. No full record was rerun; the change is verified on the demo and on the
+   2 % subset.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+`Elapsed time: 0:05:58.875242`, `78 of 78 steps (100%) done`.
+
+:::
+
+## change
+
+### files, commits and environments
+
+```
+level: high
+```
+
+#### reason
+
+These are recorded facts of this turn.
+
+#### description
+
+```
+type: [table]
+```
+
+1. Two repositories changed; no version bump, release or push.
+2. The repository code and the workflow are committed locally.
+
+| repository | path | change |
+| --- | --- | --- |
+| sam-tagger | `src/sam_tagger/parallel.py` | created |
+| sam-tagger | `src/sam_tagger/lib.py` | sharded paths, merges, compression level |
+| sam-tagger | `src/sam_tagger/cli.py` | `--jobs`, `--compression-level` |
+| sam-tagger | `tests/test_jobs.py` | created, 19 tests |
+| sam-tagger | `docs/usage.qmd`, `docs/misc/*.qmd`, `docs/plans/*` | updated |
+| ecsngsqc_1020 | `workflows/ecsngsqc/bam_status.csv`, `config.py`, `rules.py` | metrics BAM kinds and inputs |
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+Git: sam-tagger feature and docs commits on `main`, local;
+`/bioproj/tools/workflow/ecsngsqc_1020/ecsngsqc_1020` commit `b109de1`,
+local. No push. No package or environment change.
+
+:::
+
+## other
+
+None

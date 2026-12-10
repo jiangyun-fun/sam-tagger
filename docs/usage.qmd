@@ -118,6 +118,11 @@ The redundant legacy tags `HI`/`HD` (=IL>0/=DL>0) and `SP` (=SS+1) were removed.
 `--output-format bam|cram|sam` (default `bam`). `cram` requires `--fasta` to
 encode against. Input auto-detects BAM/CRAM/SAM. Use `-` for stdin/stdout.
 
+`--compression-level 0-9` sets the BAM compression (default: the pysam
+default, 6). BAM output only. Level 1 about halves the write path at a
+15 % larger file; the annotated BAM is read again downstream, so choose it
+for intermediate files.
+
 ## Examples
 
 ```bash
@@ -265,6 +270,7 @@ Read-only, bcftools-mpileup-like per-position statistics. Output columns:
 | `--fasta`         | Indexed reference FASTA for `ref` bases (else `ref='.'`) |
 | `--intervals`     | BED restricting which positions are reported             |
 | `--min-base-qual` | Min base quality (Phred), default `20`                   |
+| `--jobs`          | Reference shards processed in parallel (default `1`)     |
 
 ```bash
 sam-tagger pileup aln.cs.bam pileup.parquet --fasta ref.fa
@@ -330,6 +336,37 @@ sam-tagger qc-summary aln.cs.bam qc.parquet --config primers.csv --fasta ref.fa
 # FL + read counts only (no primer config)
 sam-tagger qc-summary aln.cs.bam qc.parquet
 ```
+
+# Parallel runs (`--jobs`)
+
+```text
+sam-tagger {annotate,error-stats,pileup,qc-summary} ... --jobs N
+```
+
+`--jobs N` splits the BAM-header references into `N` contiguous shards, runs
+one worker process per shard, then merges the shard outputs in the
+single-process row order. The output equals `--jobs 1`: the test suite
+compares the Parquet outputs with `DataFrame.equals` and the annotate BAM by
+record order and tag values.
+
+1. `--jobs` needs an indexed input BAM (`samtools index`); each worker reads
+   only its shard's blocks.
+2. `annotate` rejects `--extract-*-fastq` with `--jobs > 1` (a per-read
+   stream has no reference merge). Its shard BAMs are written over
+   contiguous reference ranges and concatenated in order, so the records
+   equal the single-process output but the file is not byte-identical.
+3. `error-stats` writes only its shard's references; the merged tables hold
+   every config reference, zero-filled where no read covers it.
+4. `--jobs` pays off on panels with thousands of reference sequences: four
+   processes gave 2.5 to 3.3 times on a 108 M-read amplicon panel (the
+   measurement depends on the machine load). The `annotate` merge costs one
+   more read and write of the output BAM, so its gain is smaller (about 1.5
+   times at four).
+5. Workers use the `spawn` start method. A library caller must keep its entry
+   code under `if __name__ == "__main__":`, as for any multiprocessing
+   program; the CLI and pytest need no change.
+6. Shard outputs live under `$TMPDIR` until the merge; size it for about one
+   copy of the output.
 
 # Configuration (CSV)
 
