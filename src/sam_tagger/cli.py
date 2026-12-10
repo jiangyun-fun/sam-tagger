@@ -145,6 +145,22 @@ class AnnotateArgs:
         Path | None, Parameter(group="Tag statistics", help="NB tag statistics Parquet.")
     ] = None
 
+    compression_level: Annotated[
+        int | None,
+        Parameter(
+            group="Misc",
+            help="BAM compression level 0-9 (default: pysam default). BAM output only.",
+        ),
+    ] = None
+    jobs: Annotated[
+        int,
+        Parameter(
+            group="Misc",
+            help="Reference shards to process in parallel (default 1). "
+            "Needs an indexed BAM; rejects FASTQ extraction.",
+        ),
+    ] = 1
+
     verbose: Annotated[
         int,
         Parameter(
@@ -219,6 +235,15 @@ class ErrorStatsArgs:
         ),
     ] = None
 
+    jobs: Annotated[
+        int,
+        Parameter(
+            group="Misc",
+            help="Reference shards to process in parallel (default 1). "
+            "Needs an indexed BAM; each shard writes only its references.",
+        ),
+    ] = 1
+
     verbose: Annotated[
         int, Parameter(alias="-v", count=True, group="Misc", help="Increase verbosity.")
     ] = 0
@@ -278,6 +303,14 @@ class PileupArgs:
     min_base_qual: Annotated[
         int, Parameter(group="Misc", help="Min base quality for pileup (Phred). Default 20.")
     ] = 20
+    jobs: Annotated[
+        int,
+        Parameter(
+            group="Misc",
+            help="Reference shards to process in parallel (default 1). "
+            "Needs an indexed BAM; the shard Parquet files are merged.",
+        ),
+    ] = 1
 
     verbose: Annotated[
         int, Parameter(alias="-v", count=True, group="Misc", help="Increase verbosity.")
@@ -332,6 +365,14 @@ class QcSummaryArgs:
             "read_len + dm, primary alignments only.",
         ),
     ] = None
+    jobs: Annotated[
+        int,
+        Parameter(
+            group="Misc",
+            help="Reference shards to process in parallel (default 1). "
+            "Needs an indexed BAM; the shard Parquet files are merged.",
+        ),
+    ] = 1
     verbose: Annotated[
         int, Parameter(alias="-v", count=True, group="Misc", help="Increase verbosity.")
     ] = 0

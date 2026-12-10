@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import gzip
 from contextlib import ExitStack, closing
+from dataclasses import replace
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Protocol
 
 import pysam
@@ -25,7 +27,20 @@ from loguru import logger
 
 from sam_tagger.bed import parse_bed
 from sam_tagger.cli import AnnotateArgs, ErrorStatsArgs, PileupArgs, QcSummaryArgs
-from sam_tagger.config import AllConfigParams, load_config
+from sam_tagger.config import (
+    AllConfigParams,
+    build_params,
+    load_config,
+    parse_config,
+)
+from sam_tagger.parallel import (
+    configure_worker_logging,
+    merge_parquet,
+    merge_simple_stats,
+    merge_typed_stats,
+    reference_shards,
+    run_shards,
+)
 from sam_tagger.processing import (
     CS_REGEX,
     calculate_match_start_end,
@@ -64,19 +79,103 @@ def _open_writer(
     header: pysam.AlignmentHeader,
     fmt: str = "bam",
     fasta: Path | None = None,
+    compression_level: int | None = None,
 ) -> pysam.AlignmentFile:
     """Open a BAM/CRAM/SAM writer preserving the input header; '-' means stdout.
 
     ``fmt`` selects the container (``bam``/``cram``/``sam``); CRAM requires a
-    ``fasta`` reference to encode against.
+    ``fasta`` reference to encode against. ``compression_level`` (0-9) applies
+    to BAM output only; ``None`` keeps the pysam default.
     """
+    if compression_level is not None and not 0 <= compression_level <= 9:
+        raise ValueError(f"compression level must be 0-9 (got {compression_level})")
+    if compression_level is not None and fmt != "bam":
+        raise ValueError("compression level applies to BAM output only")
     dest = str(output)
     mode = {"bam": "wb", "cram": "wc", "sam": "w"}[fmt]
     if fmt == "cram":
         if fasta is None:
             raise ValueError("CRAM output requires --fasta (a reference to encode against).")
         return pysam.AlignmentFile(dest, mode, header=header, reference_filename=str(fasta))
-    return pysam.AlignmentFile(dest, mode, header=header)
+    options = None if compression_level is None else [f"level={compression_level}"]
+    return pysam.AlignmentFile(dest, mode, header=header, format_options=options)
+
+
+# --- per-reference sharding helpers ---
+
+
+def _header_ref_pairs(input_bam: Path) -> list[tuple[str, int]]:
+    """(name, length) in header order; raises before any worker starts without an index."""
+    with closing(_open_reader(input_bam)) as reader:
+        _require_index(reader)
+        return list(zip(reader.references, reader.lengths, strict=True))
+
+
+def _header_ref_list(input_bam: Path) -> list[str]:
+    return [name for name, _ in _header_ref_pairs(input_bam)]
+
+
+def _check_jobs(jobs: int) -> None:
+    if jobs < 1:
+        raise ValueError(f"jobs must be >= 1 (got {jobs})")
+
+
+def _open_alignment(path: Path, fmt: str, fasta: Path | None) -> pysam.AlignmentFile:
+    """Open a shard output for the merge; CRAM parts need the reference FASTA."""
+    if fmt == "cram":
+        if fasta is None:
+            raise ValueError("CRAM shard merge requires --fasta")
+        return pysam.AlignmentFile(str(path), "rb", reference_filename=str(fasta))
+    return pysam.AlignmentFile(str(path), "rb")
+
+
+def _require_index(reader: pysam.AlignmentFile) -> None:
+    if not reader.has_index():
+        raise ValueError(
+            "jobs > 1 needs an index on the input BAM (samtools index); "
+            "none was found"
+        )
+
+
+def _iter_records(
+    reader: pysam.AlignmentFile,
+    refs: list[str] | None,
+    include_unmapped: bool = False,
+):
+    """Records of the whole file (``refs is None``) or of the shard, in file order.
+
+    ``include_unmapped`` lets the last shard emit the coordinate-less records
+    that no reference fetch returns; only ``annotate`` writes them through.
+    """
+    if refs is None:
+        yield from reader.fetch(until_eof=True)
+        return
+    for name in refs:
+        yield from reader.fetch(name)
+    if include_unmapped:
+        yield from reader.fetch("*")
+
+
+def _load_params(
+    config_path: Path | None,
+    header_ref_lengths: dict[str, int],
+    fasta: pysam.FastaFile | None,
+    want_ap: bool,
+    refs: list[str] | None,
+) -> AllConfigParams:
+    """Resolve the config for ``refs`` (all references when ``None``).
+
+    A shard parses then filters the CSV before resolving, so AP needles are
+    fetched for the shard's references only; validation still runs against
+    the full header.
+    """
+    if refs is None:
+        return load_config(config_path, header_ref_lengths, fasta=fasta, want_ap=want_ap)
+    if config_path is None:
+        return AllConfigParams()
+    keep = set(refs)
+    parsed = {name: entry for name, entry in parse_config(config_path).items() if name in keep}
+    return build_params(parsed, header_ref_lengths, fasta=fasta, want_ap=want_ap)
 
 
 def _header_refs(reader: pysam.AlignmentFile) -> list[tuple[str, int]]:
@@ -145,8 +244,8 @@ class _CsWatch:
 # ===========================================================================
 
 
-def _validate_annotate(args: AnnotateArgs, cfg: AllConfigParams) -> None:
-    """Fail fast on missing inputs before any output file is created."""
+def _validate_annotate_args(args: AnnotateArgs) -> None:
+    """Fail fast on missing inputs that no config or shard can satisfy."""
     logger.info("Validating annotate arguments...")
 
     has_action = any([
@@ -173,6 +272,14 @@ def _validate_annotate(args: AnnotateArgs, cfg: AllConfigParams) -> None:
             "(AP needles are the reference windows)."
         )
 
+
+def _validate_annotate_nb_fasta(args: AnnotateArgs) -> None:
+    if (args.add_nb is not None or args.nb_stats is not None) and args.fasta is None:
+        raise ValueError("annotate: --add-nb/--nb-stats require --fasta.")
+
+
+def _validate_annotate_features(args: AnnotateArgs, cfg: AllConfigParams) -> None:
+    """Fail fast when a requested feature has no resolved reference in the config."""
     if (args.add_tc is not None or args.tc_stats is not None) and cfg.tc is None:
         raise ValueError(
             "annotate: --add-tc/--tc-stats require a config with tc_primer_start_len "
@@ -190,17 +297,40 @@ def _validate_annotate(args: AnnotateArgs, cfg: AllConfigParams) -> None:
         )
     if (args.add_nb is not None or args.nb_stats is not None) and cfg.nb is None:
         raise ValueError("annotate: --add-nb/--nb-stats require a config with next_n.")
-    if (args.add_nb is not None or args.nb_stats is not None) and args.fasta is None:
-        raise ValueError("annotate: --add-nb/--nb-stats require --fasta.")
 
+
+def _validate_annotate(
+    args: AnnotateArgs, cfg: AllConfigParams, check_features: bool = True
+) -> None:
+    """Fail fast on missing inputs before any output file is created."""
+    _validate_annotate_args(args)
+    if check_features:
+        _validate_annotate_features(args, cfg)
+    _validate_annotate_nb_fasta(args)
     logger.info("Argument validation successful.")
 
 
 def run_annotate(args: AnnotateArgs) -> None:
     """Single pass: add tags (+ extract FASTQ + tag stats), write output BAM."""
+    _check_jobs(args.jobs)
+    if args.jobs > 1:
+        _run_annotate_sharded(args)
+        return
+    _process_annotate(args, None)
+
+
+def _process_annotate(
+    args: AnnotateArgs, refs: list[str] | None, include_unmapped: bool = False
+) -> None:
     with ExitStack() as stack:
         bam_reader = stack.enter_context(closing(_open_reader(args.input_bam)))
+        if refs is not None:
+            _require_index(bam_reader)
         header_refs = _header_refs(bam_reader)
+        full_ref_lengths = dict(header_refs)
+        if refs is not None:
+            keep = set(refs)
+            header_refs = [pair for pair in header_refs if pair[0] in keep]
         ref_lengths = dict(header_refs)
 
         ap_requested = args.add_ap is not None or args.ap_stats is not None
@@ -210,8 +340,10 @@ def run_annotate(args: AnnotateArgs) -> None:
             stack.enter_context(closing(pysam.FastaFile(str(args.fasta))))
             if need_fasta else None
         )
-        cfg = load_config(args.config, ref_lengths, fasta=faidx_reader, want_ap=ap_requested)
-        _validate_annotate(args, cfg)  # raises before any output file is opened
+        cfg = _load_params(args.config, full_ref_lengths, faidx_reader, ap_requested, refs)
+        # a shard's feature map may be empty for its references; the parent
+        # validates presence from the config file once
+        _validate_annotate(args, cfg, check_features=refs is None)
 
         logger.info("--- annotate: initialization ---")
 
@@ -225,13 +357,18 @@ def run_annotate(args: AnnotateArgs) -> None:
         bam_writer = stack.enter_context(
             closing(
                 _open_writer(
-                    args.output_bam, bam_reader.header, args.output_format, args.fasta
+                    args.output_bam,
+                    bam_reader.header,
+                    args.output_format,
+                    args.fasta,
+                    args.compression_level,
                 )
             )
         )
         stats = StatsCollector(args, cfg, [name for name, _ in header_refs])
         _annotate_loop(
-            args, cfg, ref_lengths, bam_reader, bam_writer,
+            args, cfg, ref_lengths, bam_reader,
+            _iter_records(bam_reader, refs, include_unmapped), bam_writer,
             faidx_reader, fastq_writer, left_sc_writer, right_sc_writer, stats,
         )
         logger.info("--- writing tag statistics ---")
@@ -240,11 +377,102 @@ def run_annotate(args: AnnotateArgs) -> None:
     logger.info("annotate complete. Output written to {}", args.output_bam)
 
 
+_STAT_ATTRS = ("fl_stats", "tc_stats", "ap_stats", "nb_stats")
+
+
+def _run_annotate_sharded(args: AnnotateArgs) -> None:
+    """Run annotate on contiguous reference shards, then merge BAM and stats."""
+    if (
+        args.extract_sub_reads_fastq is not None
+        or args.extract_left_softclip_fastq is not None
+        or args.extract_right_softclip_fastq is not None
+    ):
+        raise ValueError(
+            "annotate: jobs > 1 is not supported with FASTQ extraction "
+            "(a per-read stream has no reference merge)"
+        )
+    _validate_annotate_args(args)
+    pairs = _header_ref_pairs(args.input_bam)
+    full_ref_lengths = dict(pairs)
+    ap_requested = args.add_ap is not None or args.ap_stats is not None
+    nb_requested = args.add_nb is not None or args.nb_stats is not None
+    need_fasta = args.fasta is not None and (ap_requested or nb_requested)
+    with ExitStack() as stack:
+        faidx = (
+            stack.enter_context(closing(pysam.FastaFile(str(args.fasta))))
+            if need_fasta
+            else None
+        )
+        cfg_full = _load_params(args.config, full_ref_lengths, faidx, ap_requested, None)
+        _validate_annotate(args, cfg_full)
+    shards = reference_shards([name for name, _ in pairs], args.jobs)
+    with TemporaryDirectory(prefix="sam-tagger-jobs-") as tmp:
+        tmp_dir = Path(tmp)
+        for index, shard in enumerate(shards):
+            logger.info(
+                "annotate: shard {} of {} ({} references)",
+                index + 1, len(shards), len(shard),
+            )
+        parts = [tmp_dir / f"shard{index}.bam" for index in range(len(shards))]
+        expected_refs = {
+            "fl_stats": sorted(full_ref_lengths),
+            "tc_stats": sorted(cfg_full.tc) if cfg_full.tc is not None else [],
+            "ap_stats": sorted(cfg_full.ap) if cfg_full.ap is not None else [],
+            "nb_stats": sorted(cfg_full.nb) if cfg_full.nb is not None else [],
+        }
+        stat_specs: dict[str, tuple[list[Path], Path]] = {}
+        for attr in _STAT_ATTRS:
+            target = getattr(args, attr)
+            if target is not None:
+                stat_specs[attr] = (
+                    [tmp_dir / f"shard{index}.{attr}.parquet" for index in range(len(shards))],
+                    target,
+                )
+        tasks: list[tuple[AnnotateArgs, list[str], bool]] = []
+        for index, (shard, part) in enumerate(zip(shards, parts, strict=True)):
+            overrides: dict[str, object] = {"output_bam": part}
+            for attr, (paths, _target) in stat_specs.items():
+                overrides[attr] = paths[index]
+            tasks.append((replace(args, **overrides), shard, index == len(shards) - 1))
+        run_shards(_annotate_shard_worker, tasks)
+
+        with closing(_open_alignment(parts[0], args.output_format, args.fasta)) as first:
+            header = first.header
+        dest = args.output_bam
+        write_path = dest if str(dest) == "-" else dest.with_name(dest.name + ".tmp")
+        with closing(
+            _open_writer(
+                write_path, header, args.output_format, args.fasta, args.compression_level
+            )
+        ) as writer:
+            for part in parts:
+                with closing(_open_alignment(part, args.output_format, args.fasta)) as reader:
+                    for record in reader.fetch(until_eof=True):
+                        writer.write(record)
+        if write_path != dest:
+            write_path.replace(dest)
+        for attr, (paths, target) in stat_specs.items():
+            if attr in ("ap_stats", "nb_stats"):
+                merge_typed_stats(
+                    paths, target, expected_refs[attr], with_total=attr == "nb_stats"
+                )
+            else:
+                merge_simple_stats(paths, target, expected_refs[attr])
+
+
+def _annotate_shard_worker(
+    args: AnnotateArgs, refs: list[str], include_unmapped: bool
+) -> None:
+    configure_worker_logging(args.verbose)
+    _process_annotate(args, refs, include_unmapped)
+
+
 def _annotate_loop(
     args: AnnotateArgs,
     cfg: AllConfigParams,
     ref_lengths: dict[str, int],
     bam_reader: pysam.AlignmentFile,
+    records,
     bam_writer: pysam.AlignmentFile,
     faidx_reader,
     fastq_writer,
@@ -258,7 +486,7 @@ def _annotate_loop(
     record_count = 0
 
     logger.info("Processing BAM records...")
-    for record in bam_reader.fetch(until_eof=True):
+    for record in records:
         record_count += 1
         if record_count % 50000 == 0:
             logger.info("Processed {} records...", record_count)
@@ -405,28 +633,94 @@ def _annotate_loop(
 # ===========================================================================
 
 
+_ERROR_TABLES = (
+    "error",
+    "mismatch",
+    "insertion",
+    "deletion",
+    "per_read",
+    "per_base",
+    "single_deletion",
+    "ref_summary",
+)
+
+_ERROR_SORT_KEYS = {
+    "error": ("seq_name", "position"),
+    "single_deletion": ("seq_name", "position"),
+    "mismatch": ("seq_name", "ref", "alt"),
+}
+
+
 def run_error_stats(args: ErrorStatsArgs) -> None:
     """Single pass: tally cs-tag errors and write 8 Parquet files (read-only)."""
+    _check_jobs(args.jobs)
+    if args.jobs > 1:
+        _run_error_stats_sharded(args)
+        return
+    _process_error_stats(args, None)
+
+
+def _run_error_stats_sharded(args: ErrorStatsArgs) -> None:
+    """Run error-stats on reference shards; each shard writes only its refs."""
+    pairs = _header_ref_pairs(args.input_bam)
+    cfg_full = _load_params(args.config, dict(pairs), None, False, None)
+    if cfg_full.error is None:
+        raise ValueError(
+            "error-stats: config has no error_primer_start_len / error_primer_end_len entries."
+        )
+    shards = reference_shards([name for name, _ in pairs], args.jobs)
+    targets = ErrorStatsOutputPaths.from_args(args)
+    with TemporaryDirectory(prefix="sam-tagger-jobs-") as tmp:
+        tmp_dir = Path(tmp)
+        parts: dict[str, list[Path]] = {
+            name: [tmp_dir / f"shard{index}.{name}.parquet" for index in range(len(shards))]
+            for name in _ERROR_TABLES
+        }
+        tasks: list[tuple[ErrorStatsArgs, list[str]]] = []
+        for index, shard in enumerate(shards):
+            overrides: dict[str, object] = {"prefix": None}
+            for name in _ERROR_TABLES:
+                overrides[f"{name}_out"] = parts[name][index]
+            tasks.append((replace(args, **overrides), shard))
+        run_shards(_error_stats_shard_worker, tasks)
+        for name in _ERROR_TABLES:
+            sort_by = _ERROR_SORT_KEYS.get(name, ("seq_name",))
+            merge_parquet(parts[name], getattr(targets, name), sort_by)
+
+
+def _error_stats_shard_worker(args: ErrorStatsArgs, refs: list[str]) -> None:
+    configure_worker_logging(args.verbose)
+    _process_error_stats(args, refs)
+
+
+def _process_error_stats(args: ErrorStatsArgs, refs: list[str] | None) -> None:
     bam_reader = _open_reader(args.input_bam)
     try:
+        if refs is not None:
+            _require_index(bam_reader)
         header_refs = _header_refs(bam_reader)
-        cfg = load_config(args.config, dict(header_refs))
-        if cfg.error is None:
-            raise ValueError(
-                "error-stats: config has no error_primer_start_len / error_primer_end_len entries."
-            )
+        cfg = _load_params(args.config, dict(header_refs), None, False, refs)
+        error_map = cfg.error
+        if error_map is None:
+            if refs is None:
+                raise ValueError(
+                    "error-stats: config has no error_primer_start_len / "
+                    "error_primer_end_len entries."
+                )
+            # a shard whose references declare no error parameters writes empty tables
+            error_map = {}
         paths = ErrorStatsOutputPaths.from_args(args)
         faidx_reader = pysam.FastaFile(str(args.fasta))
 
         def _get_ref_seq(name: str) -> str | None:
             return faidx_reader.fetch(name).upper()
 
-        collector = ErrorStatsCollector(cfg.error, paths, get_ref_seq=_get_ref_seq)
+        collector = ErrorStatsCollector(error_map, paths, get_ref_seq=_get_ref_seq)
 
         logger.info("Processing BAM records for error statistics...")
         watch = _CsWatch(needs_cs=True)
         record_count = 0
-        for record in bam_reader.fetch(until_eof=True):
+        for record in _iter_records(bam_reader, refs):
             record_count += 1
             if record.is_unmapped or record.is_secondary:
                 continue
@@ -457,6 +751,35 @@ def run_error_stats(args: ErrorStatsArgs) -> None:
 
 def run_pileup(args: PileupArgs) -> None:
     """Single pass: tally per-position pileup and write one Parquet (read-only)."""
+    _check_jobs(args.jobs)
+    if args.jobs > 1:
+        _run_pileup_sharded(args)
+        return
+    _process_pileup(args, None)
+
+
+def _run_pileup_sharded(args: PileupArgs) -> None:
+    """Run the pileup on reference shards and merge the per-shard Parquet."""
+    shards = reference_shards(_header_ref_list(args.input_bam), args.jobs)
+    with TemporaryDirectory(prefix="sam-tagger-jobs-") as tmp:
+        tmp_dir = Path(tmp)
+        parts = [tmp_dir / f"shard{index}.parquet" for index in range(len(shards))]
+        run_shards(
+            _pileup_shard_worker,
+            [
+                (replace(args, output=part), shard)
+                for shard, part in zip(shards, parts, strict=True)
+            ],
+        )
+        merge_parquet(parts, args.output, ("seq_name", "pos", "alt"))
+
+
+def _pileup_shard_worker(args: PileupArgs, refs: list[str]) -> None:
+    configure_worker_logging(args.verbose)
+    _process_pileup(args, refs)
+
+
+def _process_pileup(args: PileupArgs, refs: list[str] | None) -> None:
     intervals = None
     if args.intervals is not None:
         logger.info("Parsing BED intervals from: {}", args.intervals)
@@ -468,7 +791,12 @@ def run_pileup(args: PileupArgs) -> None:
 
     bam_reader = _open_reader(args.input_bam)
     try:
+        if refs is not None:
+            _require_index(bam_reader)
         header_refs = _header_refs(bam_reader)
+        if refs is not None:
+            keep = set(refs)
+            header_refs = [pair for pair in header_refs if pair[0] in keep]
         ref_names = [name for name, _ in header_refs]
         ref_lengths = dict(header_refs)
 
@@ -484,7 +812,7 @@ def run_pileup(args: PileupArgs) -> None:
         logger.info("Processing BAM records for pileup statistics...")
         watch = _CsWatch(needs_cs=True)
         record_count = 0
-        for record in bam_reader.fetch(until_eof=True):
+        for record in _iter_records(bam_reader, refs):
             record_count += 1
             if record.is_unmapped or record.is_secondary:
                 continue
@@ -527,6 +855,43 @@ def run_qc_summary(args: QcSummaryArgs) -> None:
     row per BAM-header reference. With no ``--config``, only
     ``total_reads``/``fl``/``fl_rate`` are populated.
     """
+    _check_jobs(args.jobs)
+    if args.jobs > 1:
+        _run_qc_summary_sharded(args)
+        return
+    _process_qc_summary(args, None)
+
+
+def _run_qc_summary_sharded(args: QcSummaryArgs) -> None:
+    """Run qc-summary on reference shards and merge both Parquet outputs."""
+    shards = reference_shards(_header_ref_list(args.input_bam), args.jobs)
+    with TemporaryDirectory(prefix="sam-tagger-jobs-") as tmp:
+        tmp_dir = Path(tmp)
+        parts = [tmp_dir / f"shard{index}.parquet" for index in range(len(shards))]
+        ld_parts = (
+            [tmp_dir / f"shard{index}.ld.parquet" for index in range(len(shards))]
+            if args.length_dist_out is not None
+            else None
+        )
+        tasks: list[tuple[QcSummaryArgs, list[str]]] = []
+        for index, (shard, part) in enumerate(zip(shards, parts, strict=True)):
+            overrides: dict[str, object] = {"output": part}
+            if ld_parts is not None:
+                overrides["length_dist_out"] = ld_parts[index]
+            tasks.append((replace(args, **overrides), shard))
+        run_shards(_qc_summary_shard_worker, tasks)
+        merge_parquet(parts, args.output, ("seq_name",))
+        if ld_parts is not None:
+            assert args.length_dist_out is not None
+            merge_parquet(ld_parts, args.length_dist_out, ("seq_name", "metric", "value"))
+
+
+def _qc_summary_shard_worker(args: QcSummaryArgs, refs: list[str]) -> None:
+    configure_worker_logging(args.verbose)
+    _process_qc_summary(args, refs)
+
+
+def _process_qc_summary(args: QcSummaryArgs, refs: list[str] | None) -> None:
     bam_reader = _open_reader(args.input_bam)
     faidx_reader = (
         pysam.FastaFile(str(args.fasta))
@@ -534,10 +899,17 @@ def run_qc_summary(args: QcSummaryArgs) -> None:
         else None
     )
     try:
+        if refs is not None:
+            _require_index(bam_reader)
         header_refs = _header_refs(bam_reader)
-        ref_lengths = dict(header_refs)
-        cfg = load_config(
-            args.config, ref_lengths, fasta=faidx_reader, want_ap=args.config is not None
+        full_ref_lengths = dict(header_refs)
+        ref_lengths = (
+            {name: full_ref_lengths[name] for name in refs}
+            if refs is not None
+            else full_ref_lengths
+        )
+        cfg = _load_params(
+            args.config, full_ref_lengths, faidx_reader, args.config is not None, refs
         )
         error_collector = ErrorStatsCollector(cfg.error) if cfg.error is not None else None
         qc = QcSummaryCollector(ref_lengths, tc_params=cfg.tc)
@@ -548,7 +920,7 @@ def run_qc_summary(args: QcSummaryArgs) -> None:
         logger.info("Processing BAM records for QC summary...")
         watch = _CsWatch(needs_cs=(cfg.tc is not None or cfg.error is not None))
         record_count = 0
-        for record in bam_reader.fetch(until_eof=True):
+        for record in _iter_records(bam_reader, refs):
             if record.is_unmapped or record.is_secondary:
                 continue
             record_count += 1
