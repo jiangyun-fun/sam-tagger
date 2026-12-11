@@ -238,6 +238,12 @@ author: "Yun Jiang"
     commands grew three to four times there, from a base below 0.3 GB.
 97. L: the tree memory is a sampled lower bound, one sample every 0.5 s.
 98. L: the count 4 was not compared with another count.
+99. H: ecsngsqc_1020 `v0.10.3` is pushed and on no hub. The pull is still
+    deferred.
+100. M: the release changes the schedule of a run — four sam-tagger rules
+    reserve 4 cores each — although the outputs are unchanged.
+101. L: the warm gate before the tag ran no job. The evidence of the
+    outputs is the full gate of 20:47 on the same code.
 
 ## limitation
 
@@ -367,3 +373,6 @@ author: "Yun Jiang"
     no speed gain.
 64. L: The speed ratios come from a load of 5.5 to 15.7, with the gate
     running in the middle.
+65. M: No hub ran `v0.10.3`, so the solve of its rule env and the dev
+    proof are unverified.
+66. L: The full gate ran on the demo data (180 reads a BAM).

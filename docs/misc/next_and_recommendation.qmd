@@ -5,47 +5,45 @@ author: "Yun Jiang"
 
 ## next
 
-1. H: release ecsngsqc_1020 with the `--jobs` rules (commit `bfd1f2c`,
-   local) — outputs equal the one-process run, and no run uses the
-   sharding yet.
-2. H: pull the newest ecsngsqc_1020 tag on dev :13001, jy :20000 and
+1. H: pull ecsngsqc_1020 `v0.10.3` on dev :13001, jy :20000 and
    sibio :10000 and set the labels — deferred by the user on 2026-12-11;
-   `v0.10.2` is pushed and the `--jobs` commit is not.
-3. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
+   the tag is pushed and on no hub.
+2. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
    table loses 27 % of its rows and every `alt = N` row; S34_1 drops from
    3 h to 55 min per BAM.
-4. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
+3. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
    `amplification_primer_*_seq` columns from the generated config (rename to
    `amp_primer_*` in the same change) and pass `--fasta` to the AP rules (S31
    annotate + any qc-summary call).
-5. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
+4. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
    `--fasta`, migrate qc-summary `_pct` column reads to `_rate`, and switch the
    S37_1 explicit-flags workaround to `--prefix`.
-6. M: pin the suite invocation to the dev env (or add pytest to the default
+5. M: pin the suite invocation to the dev env (or add pytest to the default
    env) — bare `pixi run test` resolves pytest from the global pixi bin and
    fails at collection.
-7. M: decide whether supplementary (0x800) records count in read-level
+6. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-8. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
+7. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-9. M: run the S26 rules on one real record at the released tag — confirm
-   the cs-BAM inputs, the 0.11.0 package and the four-process shards, and
-   read the summed memory.
-10. M: run one full-scale `--jobs 4` against `--jobs 1` equality check
-    (pileup or error-stats) — equality is verified on the 2 % subset only.
-11. M: add an sdist `exclude` for `.claude/` in `pyproject.toml` — a local
+8. M: run the S26 rules of `v0.10.3` on one real record — confirm the
+   cs-BAM inputs, the 0.11.0 package and the four-process shards, and read
+   the summed memory.
+9. M: run one full-scale `--jobs 4` against `--jobs 1` equality check
+   (pileup or error-stats) — equality is verified on the 2 % subset only.
+10. M: add an sdist `exclude` for `.claude/` in `pyproject.toml` — a local
     build sweeps the git-excluded scheduler state into the sdist.
-12. M: correct the publish-to-local-channel skill prose — it still describes
+11. M: correct the publish-to-local-channel skill prose — it still describes
     `mc mirror`, and the deploy script uses `aws s3 sync`.
-13. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+12. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
     or more — `out/all.lost.solid.parquet` in the scratch directory of
     2026-12-01.
-14. L: push the local commits — the sam-tagger docs commits, the
+13. L: push the local commits — the sam-tagger docs commits, the
     conda-recipes `7c8e548` recipe bump and the earlier ones, and the
-    workflow commits after tag `v0.10.2` (`a6797fd`, `bfd1f2c`, `7a59380`).
-15. L: count the ready sam-tagger jobs per record on the hubs — the gain of
+    workflow docs commits after tag `v0.10.3` (`7a59380`, `b5c63a4` and
+    after).
+14. L: count the ready sam-tagger jobs per record on the hubs — the gain of
     four processes shrinks when more jobs are ready than a quarter of the
     cores.
 

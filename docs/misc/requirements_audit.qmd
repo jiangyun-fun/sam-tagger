@@ -1814,3 +1814,33 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 `workflows/ecsngsqc/rules.py` in `/bioproj/tools/workflow/ecsngsqc_1020`
 (commit `bfd1f2c`), its plan, report and audit mirror (commit `7a59380`).
 No package, environment or hub change.
+
+## release ecsngsqc_1020 v0.10.3
+
+```
+level: high
+date: 2026-12-11
+cross-repo: /bioproj/tools/github/sam-tagger (primary), /bioproj/tools/workflow/ecsngsqc_1020
+```
+
+### description
+
+Release a new version of ecsngsqc_1020. The release carries the sharded
+sam-tagger rules of commit `bfd1f2c`. The hub pull stays deferred by the
+word of the user earlier that day.
+
+### result
+
+1. Released: ecsngsqc_1020 `v0.10.3` (PATCH), an annotated tag on `bfd1f2c`, pushed; the peeled tag equals `main`.
+2. Verified: lint clean, 39 rules generated, the warm gate had nothing to do; the full gate of 20:47 ran 51 of 51 steps on the same code.
+3. Deferred: the pull and the labels on dev, jy and sibio, and the dev proof — no hub request.
+4. Answered: the bump is PATCH, because the outputs are unchanged and only the commands and the core reservation of four rules changed.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/next_sync_log.qmd` in this repository. Cross-repo: in
+`/bioproj/tools/workflow/ecsngsqc_1020`, tag `v0.10.3` pushed and `main`
+moved to `bfd1f2c`; its plan, report and audit mirror are a local docs
+commit (`b5c63a4`). No package, environment or hub change.

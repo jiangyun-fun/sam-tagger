@@ -44,3 +44,9 @@ author: "Yun Jiang"
     shards and the memory), next 14 (the workflow commits after the tag).
 14. New: next 15 (count the ready sam-tagger jobs per record).
 15. Carried unchanged: the rest.
+16. Expired at the v0.10.3 release: next 1 (release the changed rules) —
+    done as `v0.10.3`.
+17. Reworded: next 1 (the deferred pull names `v0.10.3`), next 8 (the
+    real-record run at `v0.10.3`), next 13 (the workflow docs commits
+    after the tag).
+18. Renumbered: the former next 2 to 15 are now 1 to 14.
