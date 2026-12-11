@@ -1719,3 +1719,27 @@ Change the scheduled release-chain fire time from 2026-12-12 00:00 to
 
 None in the repo. Scheduler entry in `.claude/scheduled_tasks.json`
 (git-excluded).
+
+## defer the hub pull in the scheduled release
+
+```
+level: high
+date: 2026-12-11
+```
+
+### description
+
+The user deferred "run pull latest in all 3 dev/jy/sibio analysis hub
+instances" from tonight's release chain. Keep the sam-tagger release, the
+workflow pin and the workflow release; make no hub request.
+
+### result
+
+1. Implemented: replaced task `cf3bbc29` with `6b7408ed` at 2026-12-11 20:00; the prompt skips the release skill's hub steps.
+2. Implemented: the task still releases sam-tagger 0.11.0 to sibio, pins it, and tags and pushes ecsngsqc_1020.
+3. Answered: the deferred pull is carried as an open next item.
+
+### change
+
+None in the repo. Scheduler entry in `.claude/scheduled_tasks.json`
+(git-excluded).

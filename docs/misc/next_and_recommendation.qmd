@@ -7,33 +7,35 @@ author: "Yun Jiang"
 
 1. H: release sam-tagger with `--jobs` (version bump, sibio channel, recipe), then
    pass `--jobs {threads}` in the ecsngsqc S26 rules under the env pin.
-2. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
+2. H: after the 20:00 release, pull ecsngsqc_1020 on dev :13001, jy :20000
+   and sibio :10000 and set labels — deferred by the user on 2026-12-11.
+3. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
    table loses 27 % of its rows and every `alt = N` row; S34_1 drops from
    3 h to 55 min per BAM.
-3. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
+4. M: ecsngsqc migration to sam-tagger must target 0.8.0: drop the
    `amplification_primer_*_seq` columns from the generated config (rename to
    `amp_primer_*` in the same change) and pass `--fasta` to the AP rules (S31
    annotate + any qc-summary call).
-4. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
+5. M: wps_1012 adopts v0.8.x (env pin): add error-stats `--fasta` and AP-rule
    `--fasta`, migrate qc-summary `_pct` column reads to `_rate`, and switch the
    S37_1 explicit-flags workaround to `--prefix`.
-5. M: pin the suite invocation to the dev env (or add pytest to the default
+6. M: pin the suite invocation to the dev env (or add pytest to the default
    env) — bare `pixi run test` resolves pytest from the global pixi bin and
    fails at collection.
-6. M: decide whether supplementary (0x800) records count in read-level
+7. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-7. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
+8. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-8. M: run the sharded S26 rules on one real record to confirm the cs-BAM
+9. M: run the sharded S26 rules on one real record to confirm the cs-BAM
    inputs and `--jobs` end to end beyond the demo and the 2 % subset.
-9. M: run one full-scale `--jobs 4` against `--jobs 1` equality check
-   (pileup or error-stats) — equality is verified on the 2 % subset only.
-10. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+10. M: run one full-scale `--jobs 4` against `--jobs 1` equality check
+    (pileup or error-stats) — equality is verified on the 2 % subset only.
+11. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
     or more — `out/all.lost.solid.parquet` in the scratch directory of
     2026-12-01.
-11. L: push the local docs commits of the 0.10.1, S26 performance and
+12. L: push the local docs commits of the 0.10.1, S26 performance and
     `--jobs` work and the local conda-recipes commits — all are local only.
 
 ## recommendation

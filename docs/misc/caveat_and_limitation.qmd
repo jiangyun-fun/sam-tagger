@@ -210,6 +210,10 @@ author: "Yun Jiang"
 82. H: the 20:00 one-shot fires up to 90 s early and only while a Claude
     Code session in this repo is open and idle.
 83. M: task `276824ea` is cancelled; only `cf3bbc29` remains scheduled.
+84. H: the 20:00 task makes no hub request — the new workflow tag stays
+    invisible on dev, jy and sibio until the deferred pull runs.
+85. M: the deferred pull is carried as next 2 in the rolling list.
+86. M: task `cf3bbc29` is cancelled; `6b7408ed` is the scheduled task.
 
 ## limitation
 
@@ -323,3 +327,6 @@ author: "Yun Jiang"
     channel, recipe build, hub reachability and tokens are checked only
     when the task fires.
 56. L: The release work is unchanged; only the fire time moved.
+57. M: The scheduled release stops after the push, so the tag is verified
+    on disk and GitHub but not on a hub; the dev reanalyse proof waits for
+    the deferred pull.

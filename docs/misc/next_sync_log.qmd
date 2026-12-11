@@ -28,3 +28,5 @@ author: "Yun Jiang"
    existing next 1, which stays open until the task runs.
 7. No change at the fire-time move to 20:00: next 1 stays open until the
    task runs.
+8. New: next 2 (the deferred hub pull and labels after the 20:00 release);
+   the former items 2-11 renumbered to 3-12.
