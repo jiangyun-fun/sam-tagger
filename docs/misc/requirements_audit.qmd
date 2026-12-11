@@ -1844,3 +1844,36 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 `/bioproj/tools/workflow/ecsngsqc_1020`, tag `v0.10.3` pushed and `main`
 moved to `bfd1f2c`; its plan, report and audit mirror are a local docs
 commit (`b5c63a4`). No package, environment or hub change.
+
+## roll out ecsngsqc_1020 v0.10.3 to the three hubs
+
+```
+level: high
+date: 2026-12-11
+cross-repo: /bioproj/tools/github/sam-tagger (primary), /bioproj/tools/workflow/ecsngsqc_1020
+```
+
+### description
+
+Pull `v0.10.3` of ecsngsqc_1020 on the dev, jy and sibio analysis hubs and
+set the labels. The user lifted the deferral of that day. By the tier rules
+the two prod hubs waited for a quoted request list and two replies: "prove
+on dev first", then "both: jy then sibio".
+
+### result
+
+1. Implemented: the pull on dev, jy and sibio; each hub lists `v0.10.3` on `bfd1f2c`, with 2 new tags and 0 gone.
+2. Implemented: `v0.10.3` carries `default`, and `v0.10.1` and `v0.10.2` carry `deprecated` on each hub.
+3. Verified: the dev proof record `01a2654d` ended `Done` at `v0.10.3` (42 of 42 steps); 16 Parquet outputs and the annotated BAM equal the `v0.10.1` record.
+4. Repaired: sample `S2` on the dev catalog was set back to `pending` by the seed tool, which uploaded nothing; the proof submit then marked it `submitted`.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/next_sync_log.qmd` in this repository. Cross-repo: in
+`/bioproj/tools/workflow/ecsngsqc_1020`, the rollout plan and report and
+the audit mirror (commits `b90c191`, `e59cbf9`, local). Hubs: on dev, jy
+and sibio one pull and three label writes each; dev holds the new record
+`01a2654d`. Catalog: four dev nodes of sample `S2` re-stamped. No package
+or environment change.

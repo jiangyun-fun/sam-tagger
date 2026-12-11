@@ -50,3 +50,8 @@ author: "Yun Jiang"
     real-record run at `v0.10.3`), next 13 (the workflow docs commits
     after the tag).
 18. Renumbered: the former next 2 to 15 are now 1 to 14.
+19. Expired at the rollout: next 1 (pull `v0.10.3` on the three hubs) —
+    done on dev, jy and sibio.
+20. Reworded: next 7 (the real-record run names the dev proof), next 12
+    (the workflow docs commits after the tag).
+21. Renumbered: the former next 2 to 14 are now 1 to 13.

@@ -244,6 +244,13 @@ author: "Yun Jiang"
     reserve 4 cores each — although the outputs are unchanged.
 101. L: the warm gate before the tag ran no job. The evidence of the
     outputs is the full gate of 20:47 on the same code.
+102. H: v0.10.3 is the default on dev, jy and sibio since 2026-12-11. A
+    new record at the default runs the four-process sam-tagger rules.
+103. M: the proof used the demo sample S2 (42 steps, 2 min 49 s). No real
+    record ran at v0.10.3 on a hub.
+104. M: the outputs were compared for the `all` tier only, with
+    `subsample_count = 750`.
+105. L: each hub lists v0.10.2 as deprecated. It was never a default.
 
 ## limitation
 
@@ -376,3 +383,5 @@ author: "Yun Jiang"
 65. M: No hub ran `v0.10.3`, so the solve of its rule env and the dev
     proof are unverified.
 66. L: The full gate ran on the demo data (180 reads a BAM).
+67. M: jy and sibio were not asked to run a record at `v0.10.3`.
+68. L: The rule envs of the two prod hubs were not read.
