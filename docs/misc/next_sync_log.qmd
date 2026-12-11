@@ -39,3 +39,8 @@ author: "Yun Jiang"
 11. New: next 11 (sdist exclude), next 12 (publish skill prose),
     recommendation 10 (the `release.yml` note).
 12. Carried unchanged: the other items.
+13. Reworded at the `--jobs` turn: next 1 (release the changed rules),
+    next 2 (pull the newest tag), next 9 (the real-record run names the
+    shards and the memory), next 14 (the workflow commits after the tag).
+14. New: next 15 (count the ready sam-tagger jobs per record).
+15. Carried unchanged: the rest.

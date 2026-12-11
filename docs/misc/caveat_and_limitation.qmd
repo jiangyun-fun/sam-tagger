@@ -230,6 +230,14 @@ author: "Yun Jiang"
     build to the release.
 93. L: the conda-recipes commit `7c8e548` and the docs commits of the
     three repositories are local.
+94. H: the `--jobs` change sits on local `main` of ecsngsqc_1020
+    (`bfd1f2c`). No tag, no push and no hub request, so no run uses it.
+95. M: `threads = 4` is also the reservation of the job. The gain shrinks
+    on a record with more ready jobs than a quarter of the cores.
+96. M: the summed memory was measured on the 2 % subset only. The light
+    commands grew three to four times there, from a base below 0.3 GB.
+97. L: the tree memory is a sampled lower bound, one sample every 0.5 s.
+98. L: the count 4 was not compared with another count.
 
 ## limitation
 
@@ -353,3 +361,9 @@ author: "Yun Jiang"
 60. M: The baseline comparison covers Parquet outputs. The annotated BAM
     of S26_1_1 was not compared.
 61. L: The real sample was not rerun with the package build of 0.11.0.
+62. M: No real record ran with the sharded rules. The gain is an
+    inference from CLI runs on the 2 % subset.
+63. M: The demo BAMs hold 180 reads, so the gate shows equal outputs and
+    no speed gain.
+64. L: The speed ratios come from a load of 5.5 to 15.7, with the gate
+    running in the middle.

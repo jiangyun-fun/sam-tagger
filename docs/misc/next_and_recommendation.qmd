@@ -5,11 +5,12 @@ author: "Yun Jiang"
 
 ## next
 
-1. H: pass `--jobs {threads}` in the ecsngsqc S26 rules and release again —
-   0.11.0 is on sibio and pinned as `v0.10.2`, and no rule passes `--jobs`.
-2. H: pull ecsngsqc_1020 on dev :13001, jy :20000 and sibio :10000, and set
-   `v0.10.2` default and `v0.10.1` deprecated — deferred by the user on
-   2026-12-11; the tag is pushed.
+1. H: release ecsngsqc_1020 with the `--jobs` rules (commit `bfd1f2c`,
+   local) — outputs equal the one-process run, and no run uses the
+   sharding yet.
+2. H: pull the newest ecsngsqc_1020 tag on dev :13001, jy :20000 and
+   sibio :10000 and set the labels — deferred by the user on 2026-12-11;
+   `v0.10.2` is pushed and the `--jobs` commit is not.
 3. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
    table loses 27 % of its rows and every `alt = N` row; S34_1 drops from
    3 h to 55 min per BAM.
@@ -29,8 +30,9 @@ author: "Yun Jiang"
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-9. M: run the S26 rules on one real record at `v0.10.2` to confirm the
-   cs-BAM inputs and the 0.11.0 package beyond the demo and the 2 % subset.
+9. M: run the S26 rules on one real record at the released tag — confirm
+   the cs-BAM inputs, the 0.11.0 package and the four-process shards, and
+   read the summed memory.
 10. M: run one full-scale `--jobs 4` against `--jobs 1` equality check
     (pileup or error-stats) — equality is verified on the 2 % subset only.
 11. M: add an sdist `exclude` for `.claude/` in `pyproject.toml` — a local
@@ -42,7 +44,10 @@ author: "Yun Jiang"
     2026-12-01.
 14. L: push the local commits — the sam-tagger docs commits, the
     conda-recipes `7c8e548` recipe bump and the earlier ones, and the
-    workflow docs commit.
+    workflow commits after tag `v0.10.2` (`a6797fd`, `bfd1f2c`, `7a59380`).
+15. L: count the ready sam-tagger jobs per record on the hubs — the gain of
+    four processes shrinks when more jobs are ready than a quarter of the
+    cores.
 
 ## recommendation
 
