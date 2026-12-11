@@ -197,6 +197,16 @@ author: "Yun Jiang"
     rests on the test fixtures only.
 77. M: the old outputs came from the 0.10.1 package with these inputs and
     flags; other inputs and flag combinations were not compared.
+78. H: the 00:00 one-shot fires up to 90 s early and only while a Claude
+    Code session in this repo is open and idle; a missed run surfaces at
+    the next launch.
+79. H: "pull latest in all 3 instances" is scheduled as the workflow pull
+    endpoint plus labels, not an instance software update — correct the
+    reading before the task fires if that is wrong.
+80. M: the jy and sibio pull and label writes are pre-authorized for this
+    run only.
+81. M: the task bumps sam-tagger to 0.11.0 and the workflow to PATCH unless
+    the demo gate shows an output change.
 
 ## limitation
 
@@ -306,3 +316,6 @@ author: "Yun Jiang"
 53. L: The test suite ran on the dev env's python and pysam versions only.
 54. M: The old-vs-new single-process speed under equal load was not measured
     — the ratios are jobs=4 against jobs=1 of the new code.
+55. M: No step of the release chain was executed at scheduling time — the
+    channel, recipe build, hub reachability and tokens are checked only
+    when the task fires.

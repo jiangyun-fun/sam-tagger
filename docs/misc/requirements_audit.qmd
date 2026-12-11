@@ -1672,3 +1672,28 @@ Answer the provenance of the ratios and the equality checks.
 ### change
 
 None.
+
+## schedule the midnight sam-tagger and ecsngsqc release chain
+
+```
+level: high
+date: 2026-12-11
+```
+
+### description
+
+Schedule a one-shot at 2026-12-12 00:00 that reads the publish skill,
+releases sam-tagger 0.11.0 to the sibio channel, pins it in ecsngsqc_1020,
+cuts a workflow release, and pulls the new tag on the dev, jy and sibio
+analysis hubs.
+
+### result
+
+1. Implemented: durable one-shot task `276824ea` for 2026-12-12 00:00, with a self-contained prompt that reads both release skills.
+2. Implemented: the prompt pre-authorizes the pushes and the workflow pull plus label calls on dev :13001, jy :20000 and sibio :10000.
+3. Answered: "pull latest" is interpreted as the workflow pull endpoint, not an instance software update.
+
+### change
+
+None in the repo. Scheduler entry in `.claude/scheduled_tasks.json`
+(git-excluded).

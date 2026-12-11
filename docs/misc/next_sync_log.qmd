@@ -24,3 +24,5 @@ author: "Yun Jiang"
 4. Carried unchanged: the recommendation list and the other 9 next items.
 5. New: next 9 (a full-scale jobs=4 vs jobs=1 equality check) — added after
    the clarification of what the subset measurements compared.
+6. No change at the scheduling turn: the 00:00 release chain implements
+   existing next 1, which stays open until the task runs.
