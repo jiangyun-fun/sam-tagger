@@ -20,5 +20,7 @@ author: "Yun Jiang"
    shard-restricted tables), next 5 (annotate compression level).
 2. New: next 1 (release with `--jobs` and wire `--jobs {threads}`), next 8
    (run the sharded rules on a real record).
-3. Reworded: next 10 (the local commits) now also names the `--jobs` work.
+3. Reworded: next 11 (the local commits) now also names the `--jobs` work.
 4. Carried unchanged: the recommendation list and the other 9 next items.
+5. New: next 9 (a full-scale jobs=4 vs jobs=1 equality check) — added after
+   the clarification of what the subset measurements compared.

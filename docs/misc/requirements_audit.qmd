@@ -1649,3 +1649,26 @@ report. Cross-repo: `workflows/ecsngsqc/{bam_status.csv,config.py,rules.py}`
 in `/bioproj/tools/workflow/ecsngsqc_1020/ecsngsqc_1020` (commit `b109de1`)
 plus its audit mirror. Git: one local docs commit here plus the feature
 commits. Packages, environments: none.
+
+## clarify the jobs measurement basis
+
+```
+level: medium
+date: 2026-12-11
+```
+
+### description
+
+The user asked whether the 2 % subset measurement means that the old and
+the new sam-tagger produce the same output and that the new one is faster.
+Answer the provenance of the ratios and the equality checks.
+
+### result
+
+1. Answered: the 2.46×, 2.21× and 1.50× ratios compare `--jobs 1` against `--jobs 4` of the new code, not the old package against the new one.
+2. Answered: on the same subset, old 0.10.1, new jobs=1 and new jobs=4 agree — pileup 286,738 rows `equals=True`, all eight error-stats tables equal, annotate record-stream md5 identical.
+3. Answered: qc-summary has no old-vs-new subset comparison; its equality rests on the test fixtures.
+
+### change
+
+None.

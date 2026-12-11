@@ -28,10 +28,12 @@ author: "Yun Jiang"
    prototype.
 8. M: run the sharded S26 rules on one real record to confirm the cs-BAM
    inputs and `--jobs` end to end beyond the demo and the 2 % subset.
-9. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
-   or more — `out/all.lost.solid.parquet` in the scratch directory of
-   2026-12-01.
-10. L: push the local docs commits of the 0.10.1, S26 performance and
+9. M: run one full-scale `--jobs 4` against `--jobs 1` equality check
+   (pileup or error-stats) — equality is verified on the 2 % subset only.
+10. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+    or more — `out/all.lost.solid.parquet` in the scratch directory of
+    2026-12-01.
+11. L: push the local docs commits of the 0.10.1, S26 performance and
     `--jobs` work and the local conda-recipes commits — all are local only.
 
 ## recommendation

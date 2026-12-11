@@ -245,6 +245,11 @@ and tag equality. The review's probes: H1 observed-both `equals=True`;
 partial TC/AP configs `equals=True`; error-stats partial config all eight
 tables `equals=True`.
 
+Old 0.10.1 against the new `--jobs 1` on the same 2 % subset: the pileup is
+`equals=True` at 286,738 rows, all eight error-stats tables are equal, and
+`samtools view | md5sum` of the annotate record stream is
+`6c417bb8b429df623b642e12f773c5e5` for the old, jobs=1 and jobs=4 BAMs.
+
 :::
 
 ### the S26 metric rules no longer wait for the annotated BAM
