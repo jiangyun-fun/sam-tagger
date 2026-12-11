@@ -1,0 +1,765 @@
+---
+title: "Release sam-tagger v0.11.0 and pin it in ecsngsqc_1020"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+---
+
+## feature
+
+### sam-tagger 0.11.0 resolves from the sibio channel
+
+```
+level: high
+```
+
+#### reason
+
+The remote repodata lists the package with the digest of the built file.
+`pixi search` returns 0.11.0. A fresh environment installed the package and
+passed the suite.
+
+#### description
+
+```
+type: [text, table]
+```
+
+1. sam-tagger 0.11.0 carries `--jobs` for the four subcommands and
+   `annotate --compression-level`.
+2. The run dependencies are the seven of 0.10.1.
+3. The table shows where each version sits after this release.
+
+| environment | sam-tagger | python | polars | cyclopts | pysam |
+| --- | --- | --- | --- | --- | --- |
+| repository dev env | 0.11.0 | 3.13.14 | 1.43.2 | 4.22.4 | 0.24.0 |
+| fresh `pixi exec` env | 0.11.0 | 3.14.11 | 2.2.0 | 5.7.4 | 0.24.1 |
+| workflow rule env | 0.11.0 | 3.14 | 2.2.0 | 5.7.3 | 0.24.1 |
+
+#### before
+
+0.10.1 was the newest sam-tagger on the channel. No release carried the
+per-reference `--jobs` sharding.
+
+#### after
+
+0.11.0 is on the channel and its run dependencies are unchanged. A fresh
+solve installs it and the test suite passes there.
+
+#### evidence
+
+```
+level: high
+type: [text, table]
+```
+
+::: {.callout-note collapse="true"}
+
+`pixi search sam-tagger -c s3://conda/sibio`:
+
+```
+Name                sam-tagger
+Version             0.11.0
+Build               py_0
+Size                48.38 KiB
+SHA256              e9cf20db63212d81b1287ffa73aeb2acebeed0d42878f7d0d5a4236928c4db19
+
+Dependencies:
+ - cyclopts >=3.0
+ - loguru >=0.7
+ - numpy >=2.0
+ - polars >=1.0
+ - pydantic >=2.0
+ - pysam >=0.22
+ - python >=3.13
+
+Other Versions (7):
+```
+
+Remote noarch repodata, read from the bucket:
+
+```
+sam-tagger versions in the REMOTE noarch repodata: ['0.2.0', '0.6.0', '0.7.0', '0.8.0', '0.9.0', '0.10.0', '0.10.1', '0.11.0']
+sam-tagger-0.11.0-py_0.conda
+  sha256: e9cf20db63212d81b1287ffa73aeb2acebeed0d42878f7d0d5a4236928c4db19
+  depends: ['cyclopts >=3.0', 'loguru >=0.7', 'numpy >=2.0', 'polars >=1.0', 'pydantic >=2.0', 'pysam >=0.22', 'python >=3.13']
+```
+
+Fresh environment, solved from conda-forge, bioconda and sibio:
+
+```
+sam_tagger from: /bioproj/tools/share/.cache/rattler/cache/cached-envs-v0/c97aa40d6dd74079/lib/python3.14/site-packages/sam_tagger/__init__.py
+version: 0.11.0
+python 3.14.11
+polars 2.2.0
+cyclopts 5.7.4
+loguru 0.8.0
+numpy 2.5.5
+pydantic 2.14.4
+pysam 0.24.1
+```
+
+```
+annotate --jobs hits: 1
+error-stats --jobs hits: 1
+pileup --jobs hits: 1
+qc-summary --jobs hits: 1
+annotate --compression-level hits: 1
+```
+
+:::
+
+## fix
+
+None
+
+## assumption
+
+### each hub can solve 0.11.0 at the first run of the tag
+
+```
+level: medium
+```
+
+#### reason
+
+This host solved the package twice: in a fresh environment and in the rule
+env of the workflow. A hub solves with its own cache at the first run of the
+tag. No hub was called.
+
+#### description
+
+```
+type: [text]
+```
+
+1. The workflow pin changed, so each hub creates the `sam_tagger` rule env
+   again at the first run of the tag.
+2. The solve on this host found every dependency on conda-forge, bioconda
+   and sibio.
+3. The solve on a hub is not tested.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+Creating conda environment scripts/envs/sam_tagger.yaml...
+Environment for /bioproj/tools/workflow/ecsngsqc_1020/ecsngsqc_1020/tmp/demo-ws/scripts/envs/sam_tagger.yaml created (location: ../../../../../share/dot_snakemake/conda/36296eee6c0c04a4b064778ae77c0a5f_)
+```
+
+Records of that env: `sam-tagger-0.11.0-py_0.json`, `samtools-1.23.1`,
+`cyclopts-5.7.3`, `loguru-0.8.0`, `numpy-2.5.5` (py314), `polars-2.2.0`,
+`pydantic-2.14.4`, `pysam-0.24.1` (py314).
+
+:::
+
+## conclusion
+
+### the release artifact equals the tagged source
+
+```
+level: high
+```
+
+#### reason
+
+The sdist that CI attached and a local build of the tagged commit hold 110
+common files with identical content. The package build created the wheel
+again and produced the digest of the CI wheel.
+
+#### description
+
+```
+type: [text, statistic]
+```
+
+1. The `release.yml` workflow built the sdist and the wheel from the tag
+   and attached both to the release.
+2. The attached sdist and the local sdist differ in two files only. Both
+   are local scheduler state, which git excludes.
+3. The conda build created the wheel again from the sdist. Its size and its
+   sha256 equal the CI wheel.
+
+#### evidence
+
+```
+level: high
+type: [statistic, text]
+```
+
+::: {.callout-note collapse="true"}
+
+GitHub release `v0.11.0`, created `2026-12-11T12:01:14Z`:
+
+| asset | bytes | sha256 |
+| --- | --- | --- |
+| `sam_tagger-0.11.0.tar.gz` | 274126 | `bb4d3b5bf035635c7c85599ebddd6eb0ab24a1811c8885cfe9785c35ff82ca77` |
+| `sam_tagger-0.11.0-py3-none-any.whl` | 51770 | `d7276f5953121c704545f09ee740dab43c2dc3ff11ec0edbe448621a2a463e56` |
+
+`sha256sum` of the two downloaded assets gave the same two digests.
+
+```
+CI files: 110  local files: 112
+0a1,2
+> ./.claude/scheduled_tasks.json
+> ./.claude/scheduled_tasks.lock
+```
+
+No common file differs. The conda-build log:
+
+```
+177:  Created wheel for sam-tagger: filename=sam_tagger-0.11.0-py3-none-any.whl size=51770 sha256=d7276f5953121c704545f09ee740dab43c2dc3ff11ec0edbe448621a2a463e56
+```
+
+:::
+
+### the package passes its suite in a fresh solve two major versions ahead
+
+```
+level: high
+```
+
+#### reason
+
+The 250 tests passed against the installed package in an ephemeral
+environment with python 3.14.11, polars 2.2.0 and cyclopts 5.7.4. The import
+came from the site-packages of that environment.
+
+#### description
+
+```
+type: [statistic, text]
+```
+
+1. The repository dev env ran the suite with python 3.13.14, polars 1.43.2
+   and cyclopts 4.22.4.
+2. The fresh solve moved polars from 1.43 to 2.2 and cyclopts from 4.22 to
+   5.7.
+3. Both runs passed 250 tests.
+4. The 0.10.0 release left this check open for polars 2.x. This run closes
+   it for 0.11.0 on this machine.
+
+#### evidence
+
+```
+level: high
+type: [statistic, text]
+```
+
+::: {.callout-note collapse="true"}
+
+Repository dev env, gates before the bump commit:
+
+```
+250 passed in 18.45s
+All checks passed!
+0 errors, 0 warnings, 0 informations
+```
+
+Fresh solve (`sam-tagger==0.11.0`, `pytest`, `samtools>=1.21,<1.24`), run
+from the repository root against the installed package:
+
+```
+250 passed in 22.46s
+```
+
+:::
+
+### the workflow outputs are unchanged at 0.11.0 on the demo
+
+```
+level: high
+```
+
+#### reason
+
+54 of 54 Parquet outputs of the scratch workspace equal the outputs of the
+0.10.0 run of 2026-12-08. The demo BAMs hold no reverse-strand record, so
+the comparison does not cover the 0.10.1 change.
+
+#### description
+
+```
+type: [text, table]
+```
+
+1. The baseline is the scratch-workspace run of 2026-12-08. It used
+   sam-tagger 0.10.0 and the annotated BAM as the input of two rules.
+2. The new run used sam-tagger 0.11.0 and the cs BAM as the input of those
+   two rules.
+3. So the comparison covers the pin and the input change together.
+
+| rule | files | equal | different |
+| --- | --- | --- | --- |
+| S26_2_0 | 1 | 1 | 0 |
+| S26_2_1 | 32 | 32 | 0 |
+| S26_2_2 to S26_2_6 | 5 | 5 | 0 |
+| S26_3_1 | 8 | 8 | 0 |
+| S34_1 | 4 | 4 | 0 |
+| S34_2 | 4 | 4 | 0 |
+| total | 54 | 54 | 0 |
+
+#### evidence
+
+```
+level: high
+type: [table, text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+rule | equal | different | missing-in-new
+S26_2_0 | 1 | 0 | 0
+S26_2_1 | 32 | 0 | 0
+S26_2_2 | 1 | 0 | 0
+S26_2_3 | 1 | 0 | 0
+S26_2_4 | 1 | 0 | 0
+S26_2_5 | 1 | 0 | 0
+S26_2_6 | 1 | 0 | 0
+S26_3_1 | 8 | 0 | 0
+S34_1 | 4 | 0 | 0
+S34_2 | 4 | 0 | 0
+total equal 54 different 0 missing 0
+```
+
+```
+S1 total=180 reverse=0
+S2 total=180 reverse=0
+```
+
+:::
+
+## observation
+
+### the fresh solve picks python 3.14, polars 2.2.0 and cyclopts 5.7.4
+
+```
+level: high
+```
+
+#### reason
+
+The versions come from the two environments on this machine in this run.
+
+#### description
+
+```
+type: [table]
+```
+
+1. The table compares the fresh solve with the repository dev env.
+
+| package | repository dev env | fresh `pixi exec` env |
+| --- | --- | --- |
+| python | 3.13.14 | 3.14.11 |
+| sam-tagger | 0.11.0 | 0.11.0 |
+| pysam | 0.24.0 | 0.24.1 |
+| polars | 1.43.2 | 2.2.0 |
+| cyclopts | 4.22.4 | 5.7.4 |
+| loguru | 0.7.3 | 0.8.0 |
+| numpy | 2.5.5 | 2.5.5 |
+| pydantic | 2.13.4 | 2.14.4 |
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+python 3.14.11
+sam-tagger 0.11.0
+pysam 0.24.1
+polars 2.2.0
+cyclopts 5.7.4
+loguru 0.8.0
+numpy 2.5.5
+pydantic 2.14.4
+```
+
+```
+python 3.13.14
+sam-tagger 0.11.0
+pysam 0.24.0
+polars 1.43.2
+cyclopts 4.22.4
+loguru 0.7.3
+numpy 2.5.5
+pydantic 2.13.4
+```
+
+:::
+
+### the deploy uploaded ten objects and deleted none
+
+```
+level: high
+```
+
+#### reason
+
+The dry-run and the upload output are quoted below.
+
+#### description
+
+```
+type: [statistic]
+```
+
+1. The dry-run listed 10 uploads and 0 deletes.
+2. Six uploads belong to `noarch`: the package and five index files.
+3. Four uploads are index files of `linux-64`, `osx-64` and `win-64`.
+4. The deploy reported 129 packages in the channel.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+upload lines: 10
+delete lines: 0
+(dryrun) upload: sibio-channel/sibio_local/noarch/sam-tagger-0.11.0-py_0.conda to s3://conda/sibio/noarch/sam-tagger-0.11.0-py_0.conda
+Channel deployed: 129 packages in s3://conda/sibio (via AWS profile default)
+```
+
+:::
+
+### a local sdist build includes the git-excluded scheduler state
+
+```
+level: high
+```
+
+#### reason
+
+The listing of the local sdist shows the two files.
+
+#### description
+
+```
+type: [text]
+```
+
+1. `pixi run -e dev build` collects files by `.gitignore`. It does not read
+   `.git/info/exclude`.
+2. The local sdist holds `.claude/scheduled_tasks.json` and
+   `.claude/scheduled_tasks.lock`.
+3. The CI checkout does not contain them, because git excludes them.
+4. The local build was not uploaded.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+CI files: 110  local files: 112
+```
+
+```
+0a1,2
+> ./.claude/scheduled_tasks.json
+> ./.claude/scheduled_tasks.lock
+```
+
+:::
+
+## process
+
+### pushed the tag before reading the release workflow
+
+```
+status: wrong
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. I pushed the tag. Then I found that `release.yml` builds and attaches
+   the assets on a tag push.
+2. The push started the intended mechanism, so the result is correct.
+3. The better action is to read `.github/workflows` before the first push
+   of a release.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+completed	success	chore(release): bump version to 0.11.0	ci	main	push	48778512027	40s	2026-12-11T12:01:42Z
+completed	success	chore(release): bump version to 0.11.0	release	v0.11.0	push	48778511483	27s	2026-12-11T12:01:42Z
+```
+
+:::
+
+### kept the CI-built assets and did not upload the local build
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The task planned `gh release create` with a local sdist.
+2. The release already held the CI sdist, which lacks the two local state
+   files.
+3. I verified the CI sdist against a local build and used its digest in the
+   recipe.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+d7276f5953121c704545f09ee740dab43c2dc3ff11ec0edbe448621a2a463e56  sam_tagger-0.11.0-py3-none-any.whl
+bb4d3b5bf035635c7c85599ebddd6eb0ab24a1811c8885cfe9785c35ff82ca77  sam_tagger-0.11.0.tar.gz
+```
+
+:::
+
+### hid the stderr of a failed repodata read
+
+```
+status: wrong
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. I read the remote repodata with `2>/dev/null`. The first failure then
+   showed an empty file and no cause.
+2. The cause was my own flag: `pixi run` has no `--directory`.
+3. The better action is to show stderr and to stop on the empty file.
+4. The second read ran from the workspace directory and succeeded.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+error: unexpected argument '--directory' found
+s3 cp rc=2
+repodata file: EMPTY OR MISSING
+```
+
+Second read:
+
+```
+s3 cp rc=0
+repodata file: 39910 bytes
+```
+
+:::
+
+### ran the suite inside the fresh solve
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The fresh solve was two major versions ahead of the repository env.
+2. I ran the 250 tests there before the workflow release.
+3. This closes the gap that the 0.10.0 release recorded.
+
+#### evidence
+
+```
+level: high
+type: [statistic]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+250 passed in 22.46s
+```
+
+:::
+
+### ran the dry-run before the sync with delete
+
+```
+status: right
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The deploy syncs with `--delete` to a shared channel.
+2. The dry-run showed 0 deletes, so the upload could not remove a package.
+
+#### evidence
+
+```
+level: high
+type: [statistic]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+upload lines: 10
+delete lines: 0
+```
+
+:::
+
+### wrote the plan after the work
+
+```
+status: wrong
+```
+
+#### description
+
+```
+type: [text]
+```
+
+1. The scheduled task began with the edits, so no plan file preceded them.
+2. The plan now records the steps as done.
+3. The better action is to write the plan at the start of a fired task.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+The push of the tag ran at `2026-12-11T12:01:42Z` (20:01:42 CST). The plan
+file is `20261211-201805_release-v0.11.0.plan.qmd`.
+
+:::
+
+## change
+
+### files, commits, release and channel mutations
+
+```
+level: high
+```
+
+#### reason
+
+These are recorded facts of this run.
+
+#### description
+
+```
+type: [table, text]
+```
+
+1. Three repositories changed. No analysis hub was called.
+2. The docs commits after the tags are local.
+
+| repository | path or ref | change |
+| --- | --- | --- |
+| sam-tagger | `pyproject.toml`, `pixi.toml`, `src/sam_tagger/__init__.py` | updated, version 0.11.0 |
+| sam-tagger | commit `7cf9b92`, tag `v0.11.0` | created and pushed |
+| sam-tagger | GitHub release `v0.11.0` | created by `release.yml`, two assets |
+| sam-tagger | `docs/plans/20261211-201805_release-v0.11.0.plan.qmd`, `docs/plans/20261211-201824_release-v0.11.0.report.qmd` | created |
+| sam-tagger | `docs/misc/*.qmd` | updated |
+| conda-recipes | `recipes/sam-tagger/meta.yaml` | updated, commit `7c8e548`, local |
+| conda-recipes | `build_output/noarch/sam-tagger-0.11.0-py_0.conda` | build output |
+| sibio channel | `sibio-channel/sibio_local/noarch/sam-tagger-0.11.0-py_0.conda` and index files | added and deployed |
+| ecsngsqc_1020 | `scripts/envs/sam_tagger.yaml` | updated, commit `c88f2e1`, tag `v0.10.2`, pushed |
+| ecsngsqc_1020 | `tmp/demo-ws/` | gate rerun, ignored directory |
+
+Environments: no package entered a project env. The run used two cached
+ephemeral `pixi exec` environments. The workflow gate created the rule env
+`36296eee6c0c04a4b064778ae77c0a5f_`.
+
+#### evidence
+
+```
+level: high
+type: [text]
+```
+
+::: {.callout-note collapse="true"}
+
+```
+   c2bb20b..7cf9b92  main -> main
+ * [new tag]         v0.11.0 -> v0.11.0
+7cf9b92cdee423521b9cded77bb01d45d22f1585	refs/heads/main
+7cf9b92cdee423521b9cded77bb01d45d22f1585	refs/tags/v0.11.0^{}
+```
+
+```
+   4c0d1b7..c88f2e1  main -> main
+ * [new tag]         v0.10.2 -> v0.10.2
+c88f2e1ba8785628e9e21b2a9b0c142d54ad1d49	refs/heads/main
+c88f2e1ba8785628e9e21b2a9b0c142d54ad1d49	refs/tags/v0.10.2^{}
+```
+
+:::
+
+## other
+
+None

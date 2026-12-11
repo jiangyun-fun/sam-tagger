@@ -1743,3 +1743,42 @@ workflow pin and the workflow release; make no hub request.
 
 None in the repo. Scheduler entry in `.claude/scheduled_tasks.json`
 (git-excluded).
+
+## release sam-tagger 0.11.0 and pin it in ecsngsqc
+
+```
+level: high
+date: 2026-12-11
+cross-repo: /bioproj/tools/github/sam-tagger (primary), /bioproj/tools/github/conda-recipes, /bioproj/tools/workflow/ecsngsqc_1020
+```
+
+### description
+
+Release sam-tagger 0.11.0 to GitHub and to the sibio channel, pin it in
+ecsngsqc_1020, and cut a release of that workflow. The user deferred the
+pull on the three analysis hubs, so the run made no hub request.
+
+### result
+
+1. Implemented: bumped sam-tagger to 0.11.0, tagged `v0.11.0` and pushed it; the repository's release workflow attached the sdist and the wheel.
+2. Implemented: built `sam-tagger-0.11.0-py_0.conda` and deployed it to sibio; `pixi search` and the remote repodata list 0.11.0.
+3. Implemented: pinned `sam-tagger ==0.11.0` in ecsngsqc_1020 and tagged `v0.10.2` (PATCH); the gate ran 51 of 51 steps with 54 of 54 outputs equal to the 0.10.0 baseline.
+4. Deferred: the pull and the labels on the dev, jy and sibio hubs, as the user asked on 2026-12-11.
+5. Verified: 250 tests pass in the dev env and in a fresh solve (python 3.14.11, polars 2.2.0).
+
+### change
+
+Files: updated `pyproject.toml`, `pixi.toml`, `src/sam_tagger/__init__.py`;
+created `docs/plans/20261211-201805_release-v0.11.0.plan.qmd` and
+`docs/plans/20261211-201824_release-v0.11.0.report.qmd`; updated
+`docs/misc/requirements_audit.qmd`, `docs/misc/caveat_and_limitation.qmd`,
+`docs/misc/next_and_recommendation.qmd`, `docs/misc/next_sync_log.qmd`.
+Cross-repo: `recipes/sam-tagger/meta.yaml` in conda-recipes (commit
+`7c8e548`, local) and `scripts/envs/sam_tagger.yaml` in ecsngsqc_1020
+(commit `c88f2e1`). Channel: `sam-tagger-0.11.0-py_0.conda` added to
+`sibio-channel/sibio_local/noarch/` and deployed to `s3://conda/sibio`.
+Git: sam-tagger commit `7cf9b92` and tag `v0.11.0` pushed, with 11 earlier
+commits. ecsngsqc_1020 commit `c88f2e1` and tag `v0.10.2` pushed, with 2
+earlier commits. The docs commits are local. Packages: none in a project
+env. Environments: two cached ephemeral `pixi exec` environments, and the
+workflow rule env `36296eee6c0c04a4b064778ae77c0a5f_` recreated.

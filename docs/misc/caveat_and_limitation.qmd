@@ -214,6 +214,22 @@ author: "Yun Jiang"
     invisible on dev, jy and sibio until the deferred pull runs.
 85. M: the deferred pull is carried as next 2 in the rolling list.
 86. M: task `cf3bbc29` is cancelled; `6b7408ed` is the scheduled task.
+87. H: the workflow pin crosses sam-tagger 0.10.1, which changes the
+    pileup of BAMs with reverse-strand (`0x10`) records. The demo BAMs hold
+    none, so the 54 of 54 equality does not cover that case.
+88. H: ecsngsqc_1020 `v0.10.2` is pushed but not on any hub. A hub shows
+    it only after its pull, which the user deferred.
+89. M: `v0.10.2` is a PATCH because the gate showed unchanged outputs. The
+    release carries the S26 rewiring and the pin, not the pin alone.
+90. M: the rule env solved python 3.14, polars 2.2.0 and cyclopts 5.7.3 on
+    this host. A hub solves again at the first run of the tag.
+91. M: 0.11.0 ships `--jobs` and `--compression-level`, and no workflow
+    rule passes them. The release brings no speed gain to the pipeline yet.
+92. M: a local `pixi run -e dev build` puts the git-excluded
+    `.claude/scheduled_tasks.*` files into the sdist. Do not upload a local
+    build to the release.
+93. L: the conda-recipes commit `7c8e548` and the docs commits of the
+    three repositories are local.
 
 ## limitation
 
@@ -330,3 +346,10 @@ author: "Yun Jiang"
 57. M: The scheduled release stops after the push, so the tag is verified
     on disk and GitHub but not on a hub; the dev reanalyse proof waits for
     the deferred pull.
+58. M: The fresh-env suite ran once on this machine. Other clients and
+    pixi versions were not tested.
+59. M: No hub request was made, so the solve of `v0.10.2` on a hub is
+    unverified.
+60. M: The baseline comparison covers Parquet outputs. The annotated BAM
+    of S26_1_1 was not compared.
+61. L: The real sample was not rerun with the package build of 0.11.0.

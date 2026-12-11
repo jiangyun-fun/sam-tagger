@@ -30,3 +30,12 @@ author: "Yun Jiang"
    task runs.
 8. New: next 2 (the deferred hub pull and labels after the 20:00 release);
    the former items 2-11 renumbered to 3-12.
+9. Expired at the fired release: recommendation 2 (`aws s3 sync` in the
+   deploy script) — the 0.11.0 deploy ran through it.
+10. Reworded: next 1 (the release half is done, `--jobs` in the S26 rules
+    stays open), next 2 (names the two labels and the pushed tag), next 9
+    (the real-record run at `v0.10.2`), next 14 (the local commits),
+    recommendation 6 (0.11.0 to bioconda).
+11. New: next 11 (sdist exclude), next 12 (publish skill prose),
+    recommendation 10 (the `release.yml` note).
+12. Carried unchanged: the other items.

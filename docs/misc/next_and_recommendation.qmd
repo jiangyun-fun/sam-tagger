@@ -5,10 +5,11 @@ author: "Yun Jiang"
 
 ## next
 
-1. H: release sam-tagger with `--jobs` (version bump, sibio channel, recipe), then
-   pass `--jobs {threads}` in the ecsngsqc S26 rules under the env pin.
-2. H: after the 20:00 release, pull ecsngsqc_1020 on dev :13001, jy :20000
-   and sibio :10000 and set labels — deferred by the user on 2026-12-11.
+1. H: pass `--jobs {threads}` in the ecsngsqc S26 rules and release again —
+   0.11.0 is on sibio and pinned as `v0.10.2`, and no rule passes `--jobs`.
+2. H: pull ecsngsqc_1020 on dev :13001, jy :20000 and sibio :10000, and set
+   `v0.10.2` default and `v0.10.1` deprecated — deferred by the user on
+   2026-12-11; the tag is pushed.
 3. M: decide whether ecsngsqc adopts sam-tagger 0.10.x — the S34_1 variant
    table loses 27 % of its rows and every `alt = N` row; S34_1 drops from
    3 h to 55 min per BAM.
@@ -28,39 +29,43 @@ author: "Yun Jiang"
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-9. M: run the sharded S26 rules on one real record to confirm the cs-BAM
-   inputs and `--jobs` end to end beyond the demo and the 2 % subset.
+9. M: run the S26 rules on one real record at `v0.10.2` to confirm the
+   cs-BAM inputs and the 0.11.0 package beyond the demo and the 2 % subset.
 10. M: run one full-scale `--jobs 4` against `--jobs 1` equality check
     (pileup or error-stats) — equality is verified on the 2 % subset only.
-11. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+11. M: add an sdist `exclude` for `.claude/` in `pyproject.toml` — a local
+    build sweeps the git-excluded scheduler state into the sdist.
+12. M: correct the publish-to-local-channel skill prose — it still describes
+    `mc mirror`, and the deploy script uses `aws s3 sync`.
+13. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
     or more — `out/all.lost.solid.parquet` in the scratch directory of
     2026-12-01.
-12. L: push the local docs commits of the 0.10.1, S26 performance and
-    `--jobs` work and the local conda-recipes commits — all are local only.
+14. L: push the local commits — the sam-tagger docs commits, the
+    conda-recipes `7c8e548` recipe bump and the earlier ones, and the
+    workflow docs commit.
 
 ## recommendation
 
 1. H: ecsngsqc: drop or repair the 27 misplaced R1 records (fwd, POS 1,
    NM>=20, AS~len — e.g. at S23) — they manufacture the N-heavy error
    profile reported as mismatches.
-2. M: replace `mc mirror --remove` with `aws s3 sync --delete` in
-   `deploy_conda_channel.sh` — the AWS CLI 2.24 and the `[default]` profile
-   for the endpoint are in place.
-3. M: report the bwa-mem2 placement defect upstream with the local repro
+2. M: report the bwa-mem2 placement defect upstream with the local repro
    recipe (fwd read, true window at ref pos 2-4 -> POS 1 + wrong MD/NM +
    kept AS; scripts in /tmp/samtagger_debug/).
-4. M: do not add a pileup depth cap for speed — the measured ceiling is 5 %,
+3. M: do not add a pileup depth cap for speed — the measured ceiling is 5 %,
    the read-skip prototype is 15 % slower; if a memory cap is still wanted,
    mirror samtools `-d` (default 8000) and document the file-order bias.
-5. M: add a `to_n` column (or N split) to error.parquet so pairloom-
+4. M: add a `to_n` column (or N split) to error.parquet so pairloom-
    unresolved N calls stay separable from true substitutions.
-6. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
+5. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
    report it as not applicable — no row of the variant table can be PASS.
-7. M: submit sam-tagger 0.10.1 to bioconda — the recipe is ready; use the
-   conda-recipes `upload-to-bioconda` skill.
-8. L: add two lines to the publish skill: `mc ls --json` keys are relative
+6. M: submit sam-tagger 0.11.0 to bioconda — move the recipe from 0.10.1 to
+   0.11.0 first; use the conda-recipes `upload-to-bioconda` skill.
+7. L: add two lines to the publish skill: `mc ls --json` keys are relative
    to the listed prefix, and `mc alias ls` must never be printed.
-9. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
-    for a 0.03 % difference in the records.
-10. L: run `ruff format` on changed files only — the repo is not format-clean
-    under the current ruff, and blanket runs rewrite unrelated files.
+8. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
+   for a 0.03 % difference in the records.
+9. L: run `ruff format` on changed files only — the repo is not format-clean
+   under the current ruff, and blanket runs rewrite unrelated files.
+10. L: note in the next sam-tagger release that `release.yml` attaches the
+    assets on the tag push, so no manual `gh release create` is needed.

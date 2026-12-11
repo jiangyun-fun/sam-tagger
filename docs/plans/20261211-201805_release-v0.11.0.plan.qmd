@@ -1,0 +1,91 @@
+---
+title: "Release sam-tagger v0.11.0 and pin it in ecsngsqc_1020"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+---
+
+## objective
+
+Release sam-tagger 0.11.0 to GitHub and to the sibio channel, pin it in
+ecsngsqc_1020, and cut a release of that workflow. Do not call an analysis
+hub: the user deferred the pull on the three hubs.
+
+## background
+
+1. The code of 0.11.0 was committed as `33eecff` and is on `main`. It adds
+   `--jobs` to the four subcommands and `annotate --compression-level`.
+2. The recipe takes the sdist from the GitHub release of the tag
+   (`recipes/sam-tagger/meta.yaml`, source URL).
+3. The channel publish source is
+   `/bioproj/data/seaweedfs_0823/sibio-channel/sibio_local`. Its deploy
+   script uses `aws s3 sync --delete` with the AWS profile `default`.
+4. The workflow pins the tool in `scripts/envs/sam_tagger.yaml` at 0.10.0.
+
+## scope
+
+1. sam-tagger: version bump, tag, push, release, report.
+2. conda-recipes: `recipes/sam-tagger/meta.yaml`, build, publish.
+3. ecsngsqc_1020: the env pin, the release gate, tag, push.
+4. Out of scope: every analysis-hub request, a bioconda or PyPI submission.
+
+## steps as done
+
+1. Read the repository state, the tags and the live channel.
+2. Bump the version in `pyproject.toml`, `pixi.toml` and
+   `src/sam_tagger/__init__.py` (the convention of `c2bb20b`).
+3. Run the gates in the dev env: test, lint, typecheck.
+4. Commit, tag `v0.11.0`, push `main` and the tag, compare the peeled tag
+   with `main`.
+5. Let the repository's `release.yml` build the sdist and the wheel and
+   attach them to the GitHub release.
+6. Download the attached assets and compare their digests with the digests
+   that GitHub reports.
+7. Compare the attached sdist with a local build.
+8. Set the version and the sha256 in `meta.yaml` and run
+   `pixi run build-meta sam-tagger`.
+9. Copy the package into the channel directory and run `pixi run index`.
+10. Run the dry-run of the sync, then `pixi run upload`.
+11. Verify with `pixi search`, with the remote repodata, and with a fresh
+    `pixi exec` environment.
+12. Commit the recipe in conda-recipes (local, no push).
+13. Bump the workflow pin, run `pixi install`, lint and generate.
+14. Copy the Parquet outputs of the scratch workspace to a baseline
+    directory.
+15. Run `pixi run run_ecsngsqc_ws` and compare its outputs with the
+    baseline.
+16. Commit the pin, tag `v0.10.2`, push, compare the peeled tag with
+    `main`.
+17. Write the plan, the report, the audit entries and the rolling state.
+
+## risks
+
+1. A hub cannot solve 0.11.0. Each hub solves its rule env at the first run
+   of the tag. This host solved it twice.
+2. The pin crosses 0.10.1, which changes the pileup of BAMs with
+   reverse-strand records. The release notes and the caveats name it.
+3. The deploy runs `aws s3 sync --delete` on a shared channel. The dry-run
+   must show no delete before the upload.
+4. A local sdist upload would replace the CI artifacts. The release assets
+   stay as the workflow built them.
+
+## verification
+
+1. The three gates pass in the dev env.
+2. The peeled tag equals `main` on the remote.
+3. The package digest in the remote repodata equals the digest of the built
+   package.
+4. `pixi search sam-tagger -c s3://conda/sibio` lists 0.11.0.
+5. A fresh environment solves 0.11.0 and passes the 250 tests.
+6. The workflow gate runs all steps, and every Parquet output equals the
+   baseline of the 0.10.0 run.
