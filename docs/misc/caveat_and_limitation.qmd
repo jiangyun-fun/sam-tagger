@@ -207,6 +207,9 @@ author: "Yun Jiang"
     run only.
 81. M: the task bumps sam-tagger to 0.11.0 and the workflow to PATCH unless
     the demo gate shows an output change.
+82. H: the 20:00 one-shot fires up to 90 s early and only while a Claude
+    Code session in this repo is open and idle.
+83. M: task `276824ea` is cancelled; only `cf3bbc29` remains scheduled.
 
 ## limitation
 
@@ -319,3 +322,4 @@ author: "Yun Jiang"
 55. M: No step of the release chain was executed at scheduling time — the
     channel, recipe build, hub reachability and tokens are checked only
     when the task fires.
+56. L: The release work is unchanged; only the fire time moved.

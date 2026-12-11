@@ -1697,3 +1697,25 @@ analysis hubs.
 
 None in the repo. Scheduler entry in `.claude/scheduled_tasks.json`
 (git-excluded).
+
+## move the release chain to 20:00
+
+```
+level: high
+date: 2026-12-11
+```
+
+### description
+
+Change the scheduled release-chain fire time from 2026-12-12 00:00 to
+2026-12-11 20:00.
+
+### result
+
+1. Implemented: cancelled one-shot `276824ea` and created `cf3bbc29` at 2026-12-11 20:00.
+2. Answered: the new task keeps the same prompt, version targets and authorizations.
+
+### change
+
+None in the repo. Scheduler entry in `.claude/scheduled_tasks.json`
+(git-excluded).
