@@ -50,14 +50,11 @@ author: "Yun Jiang"
    report it as not applicable — no row of the variant table can be PASS.
 6. M: submit sam-tagger 0.11.0 to bioconda — move the recipe from 0.10.1 to
    0.11.0 first; use the conda-recipes `upload-to-bioconda` skill.
-7. M: make the wps_1012 pin bump part of its `v0.5.6` release — one line
-   before the tag, a separate release after it; agree it with the session
-   in that checkout.
-8. L: add two lines to the publish skill: `mc ls --json` keys are relative
+7. L: add two lines to the publish skill: `mc ls --json` keys are relative
    to the listed prefix, and `mc alias ls` must never be printed.
-9. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
+8. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
    for a 0.03 % difference in the records.
-10. L: run `ruff format` on changed files only — the repo is not format-clean
-    under the current ruff, and blanket runs rewrite unrelated files.
-11. L: note in the next sam-tagger release that `release.yml` attaches the
+9. L: run `ruff format` on changed files only — the repo is not format-clean
+   under the current ruff, and blanket runs rewrite unrelated files.
+10. L: note in the next sam-tagger release that `release.yml` attaches the
     assets on the tag push, so no manual `gh release create` is needed.

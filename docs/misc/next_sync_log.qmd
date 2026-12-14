@@ -83,3 +83,6 @@ author: "Yun Jiang"
    `parallel.py` docstring).
 4. Renumbered: the former next 4 to 10 are now 3 to 9. The recommendation
    list is unchanged.
+5. Expired at the close of the turn: recommendation 7 (the wps_1012 pin
+   bump as part of the `v0.5.6` release) — released as `v0.6.0`.
+6. Renumbered: the former recommendation 8 to 11 are now 7 to 10.
