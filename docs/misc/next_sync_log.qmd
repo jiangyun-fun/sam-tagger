@@ -86,3 +86,5 @@ author: "Yun Jiang"
 5. Expired at the close of the turn: recommendation 7 (the wps_1012 pin
    bump as part of the `v0.5.6` release) — released as `v0.6.0`.
 6. Renumbered: the former recommendation 8 to 11 are now 7 to 10.
+7. No change at the comparison of records `fc4e977d` and `60d87460`: no
+   item completed, none new.

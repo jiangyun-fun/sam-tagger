@@ -277,6 +277,11 @@ author: "Yun Jiang"
     apart on a shared host. The load differed.
 116. M: No record ran at wps_1012 `v0.6.0` on stable prod. Its first record
     there builds the workflow env of commit `3934ed1`.
+117. M: The two report sites of records `fc4e977d` and `60d87460` are not
+    identical. The index pages carry different dates, and the benchmark
+    page shows the new run's times and thread counts.
+118. L: The comparison of the two records covers the files under
+    `results/ecsngsqc/`. Logs, job scripts and configs were not compared.
 
 ## limitation
 
@@ -425,3 +430,5 @@ author: "Yun Jiang"
     and in local runs, not on a larger record.
 77. L: The dev proof of wps_1012 used the demo corpus. The dev hub holds no
     real wps_1012 data.
+78. L: The comparison of records `fc4e977d` and `60d87460` is of the files
+    on the hub's disk on 2026-12-14. I did not compare their stored inputs.

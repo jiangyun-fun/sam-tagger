@@ -1970,3 +1970,28 @@ record `01a2729b`, sibio holds record `01a27286`. Git: `main` pushed for
 sam-tagger (`7cf9b92..edd716a`), ecsngsqc_1020 (`bfd1f2c..e59cbf9`),
 conda-recipes (`084cada..bb73791`) and wps_1012 (`0ff65fc..3934ed1` with
 tag `v0.6.0`).
+
+## compare the outputs of records fc4e977d and 60d87460
+
+```
+level: medium
+date: 2026-12-14
+```
+
+### description
+
+Check whether the stable-prod records `fc4e977d` (`01a27286`, ecsngsqc_1020
+`v0.10.3`) and `60d87460` (`01a253cc`, `v0.10.1`) give the same results.
+
+### result
+
+1. Verified: the two records give the same results. 424 of 439 data files are equal, and the 15 others differ only in times, random ids, timing data, the report date or an env path.
+2. Verified: the 424 cover every table (Parquet by value and schema), every BAM by record stream, the CRAM and every equal page by digest.
+3. Found: the two report sites differ in their date line and in the benchmark page, which shows the new run's times and thread counts.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_sync_log.qmd` in this
+repository. Reads: the local result folders of the two records on the
+stable-prod host. No request to any hub.
