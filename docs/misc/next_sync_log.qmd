@@ -70,3 +70,16 @@ author: "Yun Jiang"
    (the wps_1012 bump before the `v0.5.6` tag).
 5. Reworded: the local-commits item (now next 11) names the count of 11.
 6. Renumbered: the other next and recommendation items.
+
+## 2026-12-14 — after the wps_1012 release and the sibio proof
+
+1. Expired: next 1 (the wps_1012 pin — `v0.6.0` pins 0.11.0), next 2 (the
+   sibio read — no real record had run at `v0.10.3`), next 3 (the
+   real-sample proof — sibio record `01a27286`), next 11 (the local commits
+   are on GitHub).
+2. Reworded: the full-scale equality check (now next 1) covers the pileup
+   only. Annotate, error-stats and qc-summary are equal on the sibio record.
+3. New: next 2 (the memory cost of `--jobs` in its help text), next 10 (the
+   `parallel.py` docstring).
+4. Renumbered: the former next 4 to 10 are now 3 to 9. The recommendation
+   list is unchanged.

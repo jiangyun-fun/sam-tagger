@@ -1927,3 +1927,46 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/next_sync_log.qmd` in this repository. Reads on dev and personal
 prod: `GET /records` four times. No request to sibio. No package, environment,
 hub write or remote change.
+
+## move wps_1012 to sam-tagger 0.11.0 and prove ecsngsqc_1020 v0.10.3
+
+```
+level: high
+date: 2026-12-14
+cross-repo: /bioproj/tools/github/sam-tagger (primary), /bioproj/tools/workflow/wps_1012/wps_1012, /bioproj/tools/workflow/ecsngsqc_1020/ecsngsqc_1020
+```
+
+### description
+
+Move wps_1012 to the newest sam-tagger and keep one process per sam-tagger
+rule. Release a new version of wps_1012, make it the default on the three
+hubs, and push every local commit. Then judge the proposal to prove
+ecsngsqc_1020 `v0.10.3` on the sibio record `60d87460`, a fast record, and
+reanalyze it if I agree.
+
+### result
+
+1. Implemented: wps_1012 pins sam-tagger 0.11.0, S34_1/S37_1/S37_4 pass `--jobs 1`, and the release is MINOR: tag `v0.6.0` on `3934ed1`.
+2. Verified: the gates on the tagged commit — 70 passed, lints clean, and a cold gate of 91 of 91 steps in a new workspace.
+3. Released: `v0.6.0` is the only default on dev, jy and sibio. Every older tag is `deprecated`, and each hub lists 17 entries.
+4. Verified: the real-data proof on personal prod, record `01a2729b`, ended Done in 1 min 48 s (39 of 39 steps).
+5. Measured: its variant table went from 121 rows to 103. The forward allele depth of 6,819 shared alleles is equal. 2,129 reverse-only allele rows left.
+6. Pushed: the 11 local commits of sam-tagger, ecsngsqc_1020 and conda-recipes, and 4 docs commits of wps_1012 with the release.
+7. Answered: I agreed to the proof record with two changes — read it first, and reanalyze from scratch so the old outputs stay as the baseline.
+8. Verified: sibio record `01a27286` ended Done at `v0.10.3` in 7 min 03 s against 19 min 35 s. 424 of 439 data files equal the `v0.10.1` version.
+9. Measured: the summed memory of a sam-tagger job with four processes is about four times that of one process, 584 to 619 MB against 137 to 188 MB.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/next_sync_log.qmd` in this repository. Cross-repo: in wps_1012,
+commit `3934ed1` (four files), tag `v0.6.0`, and a plan/report pair with
+docs commits; in ecsngsqc_1020, docs only. Packages: none in a workspace
+env. Environments: one new rule env under `/bioproj/tools/share/dot_snakemake/conda`
+(`b661940b…_`, sam-tagger 0.11.0). Hubs: on dev, jy and sibio one pull and
+seven label writes each for wps_1012; dev holds record `01a2728a`, jy holds
+record `01a2729b`, sibio holds record `01a27286`. Git: `main` pushed for
+sam-tagger (`7cf9b92..edd716a`), ecsngsqc_1020 (`bfd1f2c..e59cbf9`),
+conda-recipes (`084cada..bb73791`) and wps_1012 (`0ff65fc..3934ed1` with
+tag `v0.6.0`).

@@ -5,40 +5,33 @@ author: "Yun Jiang"
 
 ## next
 
-1. H: move wps_1012 from sam-tagger 0.10.0 to 0.11.0 — every tag since
-   `v0.4.0` pins 0.10.0, whose pileup tests the wrong base quality of
-   reverse-strand reads (fix `e7f70e1`); newest tag `v0.5.6-rc.3`, and
-   another session works in that checkout.
-2. H: read sibio for ecsngsqc_1020 records at `v0.10.3` — one GET behind the
-   quoted confirmation; user records since 2026-12-11 may already be the
-   real-data proof.
-3. H: run one real sample at `v0.10.3` and at `v0.10.1` and compare — dev
-   holds only the proof `01a2654d` and jy no record at `v0.10.3`
-   (2026-12-14); compare the S34_1 variant table first, confirm the
-   four-process shards, read the summed memory.
-4. M: pin the suite invocation to the dev env (or add pytest to the default
+1. M: run one full-scale `--jobs 4` against `--jobs 1` equality check for the
+   pileup — annotate, error-stats and qc-summary are equal on the sibio
+   record of 3.05 million reads, and that record ran no pileup.
+2. M: state the memory cost of `--jobs` in its help text — four processes
+   need about four times the summed memory of one process, 0.6 GB on a
+   record of 3.05 million reads.
+3. M: pin the suite invocation to the dev env (or add pytest to the default
    env) — bare `pixi run test` resolves pytest from the global pixi bin and
    fails at collection.
-5. M: decide whether supplementary (0x800) records count in read-level
+4. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-6. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
+5. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-7. M: run one full-scale `--jobs 4` against `--jobs 1` equality check
-   (pileup or error-stats) — equality is verified on the 2 % subset only.
-8. M: add an sdist `exclude` for `.claude/` in `pyproject.toml` — a local
+6. M: add an sdist `exclude` for `.claude/` in `pyproject.toml` — a local
    build sweeps the git-excluded scheduler state into the sdist.
-9. M: correct the publish-to-local-channel skill prose — it still describes
+7. M: correct the publish-to-local-channel skill prose — it still describes
    `mc mirror`, and the deploy script uses `aws s3 sync`.
-10. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
-    or more — `out/all.lost.solid.parquet` in the scratch directory of
-    2026-12-01.
-11. L: push the local commits — 11 on 2026-12-14: sam-tagger 5, workflow 4
-    after tag `v0.10.3`, conda-recipes 2 (one recipe bump).
-12. L: count the ready sam-tagger jobs per record on the hubs — the gain of
-    four processes shrinks when more jobs are ready than a quarter of the
-    cores.
+8. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+   or more — `out/all.lost.solid.parquet` in the scratch directory of
+   2026-12-01.
+9. L: count the ready sam-tagger jobs per record on the hubs — the gain of
+   four processes shrinks when more jobs are ready than a quarter of the
+   cores.
+10. L: correct the module docstring of `parallel.py` — it says the workers
+    are forked, and the code spawns them.
 
 ## recommendation
 

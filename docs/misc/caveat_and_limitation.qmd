@@ -266,6 +266,17 @@ author: "Yun Jiang"
     against the reads of 2026-12-14. Two items rose to H on that basis.
 111. L: Another session works in the wps_1012 checkout (4 commits ahead,
     newest tag `v0.5.6-rc.3`). I changed nothing there.
+112. H: wps_1012 `v0.6.0` changes the variant table of real samples with
+    reverse-strand reads. On the proof sample 25 of 121 rows left and 7
+    rows are new.
+113. H: A sam-tagger job with `--jobs 4` needs about four times the summed
+    memory of one process. ecsngsqc_1020 `v0.10.3` uses it on four rules.
+114. M: The sibio proof ran with `want_variants = false`, and its BAM holds
+    no reverse-strand record. S34_1 and the pileup fix did not run there.
+115. M: The speed figures of the sibio record come from two runs six days
+    apart on a shared host. The load differed.
+116. M: No record ran at wps_1012 `v0.6.0` on stable prod. Its first record
+    there builds the workflow env of commit `3934ed1`.
 
 ## limitation
 
@@ -407,3 +418,10 @@ author: "Yun Jiang"
 72. M: I did not check which recent wps_1012 records hold reverse-strand
     reads. Their exposure is an inference.
 73. L: I opened no record output on this turn.
+74. M: I did not read each vanished variant row read by read. The
+    attribution to the 0.10.1 fix rests on the same-BAM isolation run.
+75. M: The wps_1012 proof sample has one reference and 5,379 records.
+76. L: I measured the summed memory on one record of 3.05 million records
+    and in local runs, not on a larger record.
+77. L: The dev proof of wps_1012 used the demo corpus. The dev hub holds no
+    real wps_1012 data.
