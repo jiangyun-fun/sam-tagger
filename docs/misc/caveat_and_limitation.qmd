@@ -251,6 +251,12 @@ author: "Yun Jiang"
 104. M: the outputs were compared for the `all` tier only, with
     `subsample_count = 750`.
 105. L: each hub lists v0.10.2 as deprecated. It was never a default.
+106. M: The reuse of the rule env by the dev proof is an inference from three
+    facts: one shared prefix, an identical env yaml in `v0.10.2` and
+    `v0.10.3`, and no change in the prefix after 20:13:29. The line in the
+    proof jobs that activates the env was not read.
+107. L: The proof time of 2 min 49 s contains no environment build. A run in
+    a prefix without that env builds it first.
 
 ## limitation
 
@@ -385,3 +391,5 @@ author: "Yun Jiang"
 66. L: The full gate ran on the demo data (180 reads a BAM).
 67. M: jy and sibio were not asked to run a record at `v0.10.3`.
 68. L: The rule envs of the two prod hubs were not read.
+69. M: The conda prefix setting of the jy and sibio hubs was not read.
+70. L: The snakemake log of the proof record `01a2654d` was not opened.

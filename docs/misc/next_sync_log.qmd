@@ -55,3 +55,8 @@ author: "Yun Jiang"
 20. Reworded: next 7 (the real-record run names the dev proof), next 12
     (the workflow docs commits after the tag).
 21. Renumbered: the former next 2 to 14 are now 1 to 13.
+
+## 2026-12-14
+
+1. No change at the explanation of the rule-env reuse in the `v0.10.3`
+   rollout: no item completed, none new.

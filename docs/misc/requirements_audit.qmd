@@ -1877,3 +1877,27 @@ the audit mirror (commits `b90c191`, `e59cbf9`, local). Hubs: on dev, jy
 and sibio one pull and three label writes each; dev holds the new record
 `01a2654d`. Catalog: four dev nodes of sample `S2` re-stamped. No package
 or environment change.
+
+## explain the rule env reuse in the v0.10.3 rollout
+
+```
+level: low
+date: 2026-12-14
+```
+
+### description
+
+Explain the line of the rollout reply "No new rule env on the hub — nothing
+in the shared env prefix changed after 20:20, so the proof reused the env my
+gate built."
+
+### result
+
+1. Answered: the dev proof built no environment. It ran in the env that the v0.10.2 gate built at 20:13 on 2026-12-11.
+2. Answered: the reuse holds because the env yaml is identical in both tags, the hub and the gate share one prefix, and nothing in it changed after 20:13:29.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_sync_log.qmd` in this
+repository. No package, environment, hub or remote change.
