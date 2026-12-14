@@ -282,6 +282,11 @@ author: "Yun Jiang"
     page shows the new run's times and thread counts.
 118. L: The comparison of the two records covers the files under
     `results/ecsngsqc/`. Logs, job scripts and configs were not compared.
+119. M: I scanned one real record of the bwa-mem3 era for the misplaced-record
+    signature. No local BAM of the bwa-mem2 era is left, so the positive
+    control is the synthetic test files of 2026-11-04.
+120. L: The notes of 2026-11-04 and 2026-11-06 do not say what "at S23"
+    means. S23 is also the name of the reference-reassignment rule.
 
 ## limitation
 
@@ -432,3 +437,5 @@ author: "Yun Jiang"
     real wps_1012 data.
 78. L: The comparison of records `fc4e977d` and `60d87460` is of the files
     on the hub's disk on 2026-12-14. I did not compare their stored inputs.
+79. L: I did not re-count the 27 reads or the 1,470 mismatches of the
+    go00011 run. I quote the notes of 2026-11-04 for them.

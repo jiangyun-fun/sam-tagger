@@ -88,3 +88,8 @@ author: "Yun Jiang"
 6. Renumbered: the former recommendation 8 to 11 are now 7 to 10.
 7. No change at the comparison of records `fc4e977d` and `60d87460`: no
    item completed, none new.
+8. Expired at the explanation of the misplaced R1 records: recommendation 1
+   (drop or repair the 27 misplaced R1 records) — ecsngsqc_1020 aligns
+   with bwa-mem3 since `v0.7.0`, and a scan of the real record `01a27286`
+   finds 0 of 6,124,509 primary records with the signature.
+9. Renumbered: the former recommendation 2 to 10 are now 1 to 9.

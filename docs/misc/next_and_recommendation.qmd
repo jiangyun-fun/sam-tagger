@@ -35,26 +35,23 @@ author: "Yun Jiang"
 
 ## recommendation
 
-1. H: ecsngsqc: drop or repair the 27 misplaced R1 records (fwd, POS 1,
-   NM>=20, AS~len — e.g. at S23) — they manufacture the N-heavy error
-   profile reported as mismatches.
-2. M: report the bwa-mem2 placement defect upstream with the local repro
+1. M: report the bwa-mem2 placement defect upstream with the local repro
    recipe (fwd read, true window at ref pos 2-4 -> POS 1 + wrong MD/NM +
    kept AS; scripts in /tmp/samtagger_debug/).
-3. M: do not add a pileup depth cap for speed — the measured ceiling is 5 %,
+2. M: do not add a pileup depth cap for speed — the measured ceiling is 5 %,
    the read-skip prototype is 15 % slower; if a memory cap is still wanted,
    mirror samtools `-d` (default 8000) and document the file-order bias.
-4. M: add a `to_n` column (or N split) to error.parquet so pairloom-
+3. M: add a `to_n` column (or N split) to error.parquet so pairloom-
    unresolved N calls stay separable from true substitutions.
-5. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
+4. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
    report it as not applicable — no row of the variant table can be PASS.
-6. M: submit sam-tagger 0.11.0 to bioconda — move the recipe from 0.10.1 to
+5. M: submit sam-tagger 0.11.0 to bioconda — move the recipe from 0.10.1 to
    0.11.0 first; use the conda-recipes `upload-to-bioconda` skill.
-7. L: add two lines to the publish skill: `mc ls --json` keys are relative
+6. L: add two lines to the publish skill: `mc ls --json` keys are relative
    to the listed prefix, and `mc alias ls` must never be printed.
-8. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
+7. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
    for a 0.03 % difference in the records.
-9. L: run `ruff format` on changed files only — the repo is not format-clean
+8. L: run `ruff format` on changed files only — the repo is not format-clean
    under the current ruff, and blanket runs rewrite unrelated files.
-10. L: note in the next sam-tagger release that `release.yml` attaches the
-    assets on the tag push, so no manual `gh release create` is needed.
+9. L: note in the next sam-tagger release that `release.yml` attaches the
+   assets on the tag push, so no manual `gh release create` is needed.

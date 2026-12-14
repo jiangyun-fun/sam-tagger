@@ -1995,3 +1995,32 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_sync_log.qmd` in this
 repository. Reads: the local result folders of the two records on the
 stable-prod host. No request to any hub.
+
+## explain the recommendation on the 27 misplaced R1 records
+
+```
+level: medium
+date: 2026-12-14
+```
+
+### description
+
+Explain the rolling recommendation "ecsngsqc: drop or repair the 27
+misplaced R1 records (fwd, POS 1, NM>=20, AS~len — e.g. at S23) — they
+manufacture the N-heavy error profile reported as mismatches", and say
+whether it still holds.
+
+### result
+
+1. Answered: the item names forward R1 reads that bwa-mem2 placed at POS 1 instead of position 2 to 4, with a wrong NM but the true AS.
+2. Answered: pairloom turns the bases where such a pair disagrees into N, and sam-tagger counts them as mismatches. 27 such reads made the 1,470 N mismatches of PoolA-1.
+3. Verified: ecsngsqc_1020 aligns with bwa-mem3 since `v0.7.0`. A scan of record `01a27286` finds 0 of 6,124,509 primary records with the signature.
+4. Retired: the recommendation. The same scanner finds the 7 failures of the 2026-11-04 test files in the bwa-mem2 SAM and none in the bwa-mem3 SAM.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/next_sync_log.qmd` in this repository. Memory: one project note
+corrected (the aligner of ecsngsqc_1020). No hub request, no package, no
+environment change.
