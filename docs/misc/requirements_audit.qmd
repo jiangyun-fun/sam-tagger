@@ -1901,3 +1901,29 @@ gate built."
 Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_sync_log.qmd` in this
 repository. No package, environment, hub or remote change.
+
+## set the order of the next steps after the rollout
+
+```
+level: medium
+date: 2026-12-14
+```
+
+### description
+
+Recommend what to do next after the `v0.10.3` rollout and its clarification,
+with the evidence of the reads of today.
+
+### result
+
+1. Answered: the recommended order is the wps_1012 pin bump, the sibio read for records at `v0.10.3`, then one real sample at `v0.10.3` against `v0.10.1`.
+2. Answered: dev holds only the proof record `01a2654d` at `v0.10.3` and personal prod holds none. The newest ecsngsqc_1020 record of personal prod is from 2026-11-30.
+3. Answered: all 13 wps_1012 tags from `v0.4.0` pin sam-tagger 0.10.0. Its S34_1 pileup uses `--min-base-qual 20`. The fix of the reverse-strand quality read is in 0.10.1.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/next_sync_log.qmd` in this repository. Reads on dev and personal
+prod: `GET /records` four times. No request to sibio. No package, environment,
+hub write or remote change.

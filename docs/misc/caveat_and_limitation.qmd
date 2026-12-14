@@ -257,6 +257,15 @@ author: "Yun Jiang"
     proof jobs that activates the env was not read.
 107. L: The proof time of 2 min 49 s contains no environment build. A run in
     a prefix without that env builds it first.
+108. M: The size of the effect of sam-tagger 0.10.0 on the variant tables of
+    wps_1012 is not measured. I read the pin, the rule and the fix commit
+    only.
+109. M: "No real record at `v0.10.3`" holds for dev and personal prod.
+    Sibio was not read.
+110. M: The order of the next steps is my reading of the rolling list
+    against the reads of 2026-12-14. Two items rose to H on that basis.
+111. L: Another session works in the wps_1012 checkout (4 commits ahead,
+    newest tag `v0.5.6-rc.3`). I changed nothing there.
 
 ## limitation
 
@@ -393,3 +402,8 @@ author: "Yun Jiang"
 68. L: The rule envs of the two prod hubs were not read.
 69. M: The conda prefix setting of the jy and sibio hubs was not read.
 70. L: The snakemake log of the proof record `01a2654d` was not opened.
+71. M: I did not read the pileup code of sam-tagger 0.10.0. The defect is
+    known from the fix commit `e7f70e1`.
+72. M: I did not check which recent wps_1012 records hold reverse-strand
+    reads. Their exposure is an inference.
+73. L: I opened no record output on this turn.
