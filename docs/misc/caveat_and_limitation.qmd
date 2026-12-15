@@ -287,6 +287,10 @@ author: "Yun Jiang"
     control is the synthetic test files of 2026-11-04.
 120. L: The notes of 2026-11-04 and 2026-11-06 do not say what "at S23"
     means. S23 is also the name of the reference-reassignment rule.
+121. M: I tested `default-environment` and the feature-task form on a
+    task-only scratch manifest with pixi 0.76.0, not on this manifest.
+122. L: I did not analyze the two errors of `lib.py` that the global pyright
+    reports.
 
 ## limitation
 
@@ -439,3 +443,5 @@ author: "Yun Jiang"
     on the hub's disk on 2026-12-14. I did not compare their stored inputs.
 79. L: I did not re-count the 27 reads or the 1,470 mismatches of the
     go00011 run. I quote the notes of 2026-11-04 for them.
+80. L: I proposed and probed the fix, and changed no manifest. The item
+    stays open.

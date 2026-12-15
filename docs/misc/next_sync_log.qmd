@@ -93,3 +93,9 @@ author: "Yun Jiang"
    with bwa-mem3 since `v0.7.0`, and a scan of the real record `01a27286`
    finds 0 of 6,124,509 primary records with the signature.
 9. Renumbered: the former recommendation 2 to 10 are now 1 to 9.
+
+## 2026-12-15 — after the explanation of the dev-env pin
+
+1. Reworded: next 3 now binds every dev-only task with `default-environment`
+   and names that bare `build` and `typecheck` fail too. No item completed,
+   none new. The recommendation list is unchanged.

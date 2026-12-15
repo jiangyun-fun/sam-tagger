@@ -11,9 +11,10 @@ author: "Yun Jiang"
 2. M: state the memory cost of `--jobs` in its help text — four processes
    need about four times the summed memory of one process, 0.6 GB on a
    record of 3.05 million reads.
-3. M: pin the suite invocation to the dev env (or add pytest to the default
-   env) — bare `pixi run test` resolves pytest from the global pixi bin and
-   fails at collection.
+3. M: bind the dev-only tasks to the dev env with `default-environment =
+   "dev"` — a bare `pixi run test` takes pytest from the global pixi bin and
+   fails at collection, and bare `build` and `typecheck` fail the same way.
+   Every scripted caller already passes `-e dev`.
 4. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
 5. M: trim the record loop of the pileup port by an estimated 10 to 15 % —

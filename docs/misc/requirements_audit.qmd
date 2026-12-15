@@ -2024,3 +2024,34 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/next_sync_log.qmd` in this repository. Memory: one project note
 corrected (the aligner of ecsngsqc_1020). No hub request, no package, no
 environment change.
+
+## explain the dev-env pin of the test tasks
+
+```
+level: medium
+date: 2026-12-15
+```
+
+### description
+
+Explain the rolling item "pin the suite invocation to the dev env (or add
+pytest to the default env) — bare pixi run test resolves pytest from the
+global pixi bin and fails at collection", and say whether it still holds.
+
+### result
+
+1. Answered: the `test` task sits in the top-level `[tasks]` table, so a bare `pixi run test` runs in the default environment, which declares no pytest.
+2. Answered: the shell then finds `/bioproj/tools/share/.pixi/bin/pytest`, whose Python cannot import `sam_tagger`, so pytest fails while it collects the 16 test files.
+3. Verified: reproduced on 2026-12-15 (16 errors, `ModuleNotFoundError`); `pixi run -e dev test` passes 250 tests.
+4. Found: bare `build` fails (no module `build`), bare `typecheck` reports 4 errors against 0 in the dev env, and bare `lint` passes with ruff 0.15.11 against the pinned 0.16.1.
+5. Found: README, CI and the release workflow all pass `-e dev`; only hand-typed commands hit the trap.
+6. Probed: on pixi 0.76.0, `default-environment = "dev"` and a task under the dev feature both run in `dev` from the bare command.
+7. Reworded: next 3 now covers every dev-only task and names the `default-environment` key.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/next_sync_log.qmd` in this repository. Scratch: one task-only
+manifest under `/tmp/pixi-task-env-probe`, removed after the probe. No
+package, no environment change.
