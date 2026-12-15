@@ -99,3 +99,6 @@ author: "Yun Jiang"
 1. Reworded: next 3 now binds every dev-only task with `default-environment`
    and names that bare `build` and `typecheck` fail too. No item completed,
    none new. The recommendation list is unchanged.
+2. No change at the second explanation of the dev-env pin: no item
+   completed, none new. A probe on pixi 0.76.0 confirmed the
+   `default-environment` key that next 3 names.

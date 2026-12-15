@@ -2055,3 +2055,34 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/next_sync_log.qmd` in this repository. Scratch: one task-only
 manifest under `/tmp/pixi-task-env-probe`, removed after the probe. No
 package, no environment change.
+
+## explain the pin-the-suite-invocation item
+
+```
+level: medium
+date: 2026-12-15
+```
+
+### description
+
+Explain, in a second session, the rolling item "pin the suite invocation to
+the dev env (or add pytest to the default env) — bare pixi run test resolves
+pytest from the global pixi bin and fails at collection". Commit `6e88931`
+holds the answer of the first session.
+
+### result
+
+1. Answered: "the suite invocation" is the `test` task of `pixi.toml` (`pytest -q`). The item asks to make that task run in the `dev` environment on every call.
+2. Answered: pytest is a dependency of the `dev` feature only, so a bare `pixi run` activates the default environment, where no pytest is installed.
+3. Verified: the shell then takes `/bioproj/tools/share/.pixi/bin/pytest` (global tool `python-r`), whose Python cannot import `sam_tagger`: 16 errors at collection, exit code 2.
+4. Verified: `pixi run -e dev test` passes (`250 passed in 21.84s`). CI, the release workflow and the README pass `-e dev` on every call.
+5. Probed: on pixi 0.76.0, a task with `default-environment = "dev"` runs in `dev` from a bare `pixi run`, and `-e default` still overrides it.
+6. Answered: no manifest changed. The item stays open, and the rolling list is unchanged.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_sync_log.qmd` in this
+repository. Scratch: one task-only manifest under
+`/tmp/pixi-task-env-probe-sam-tagger`, removed after the probe. No package,
+no environment change.

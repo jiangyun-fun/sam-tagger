@@ -291,6 +291,13 @@ author: "Yun Jiang"
     task-only scratch manifest with pixi 0.76.0, not on this manifest.
 122. L: I did not analyze the two errors of `lib.py` that the global pyright
     reports.
+123. H: The wording of the question is the old item text. Commit `6e88931`
+    reworded next 3 to bind every dev-only task with
+    `default-environment = "dev"`.
+124. M: The item is still open. Until `pixi.toml` binds the task, `pixi run
+    test` fails without `-e dev`.
+125. M: CI, the release workflow and the README are not affected. They pass
+    `-e dev` on every call.
 
 ## limitation
 
@@ -445,3 +452,8 @@ author: "Yun Jiang"
     go00011 run. I quote the notes of 2026-11-04 for them.
 80. L: I proposed and probed the fix, and changed no manifest. The item
     stays open.
+81. M: I changed no manifest and ran no `build` task in either environment.
+82. L: The results of bare `typecheck` and bare `lint` are from the audit
+    entry of commit `6e88931`. I did not repeat those two runs.
+83. L: I tested `default-environment` on a scratch manifest with pixi
+    0.76.0, not on `pixi.toml` of this repository.
