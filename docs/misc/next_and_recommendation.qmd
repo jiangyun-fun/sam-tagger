@@ -12,9 +12,10 @@ author: "Yun Jiang"
    need about four times the summed memory of one process, 0.6 GB on a
    record of 3.05 million reads.
 3. M: bind the dev-only tasks to the dev env with `default-environment =
-   "dev"` — a bare `pixi run test` takes pytest from the global pixi bin and
-   fails at collection, and bare `build` and `typecheck` fail the same way.
-   Every scripted caller already passes `-e dev`.
+   "dev"` — bare `pixi run test` and `build` fail, bare `typecheck` reports
+   4 errors that the pinned pyright does not, and bare `lint` passes with
+   ruff 0.15.11 instead of the pinned 0.16.1. Every scripted caller already
+   passes `-e dev`.
 4. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
 5. M: trim the record loop of the pileup port by an estimated 10 to 15 % —

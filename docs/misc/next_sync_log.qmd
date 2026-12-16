@@ -102,3 +102,9 @@ author: "Yun Jiang"
 2. No change at the second explanation of the dev-env pin: no item
    completed, none new. A probe on pixi 0.76.0 confirmed the
    `default-environment` key that next 3 names.
+
+## 2026-12-16 — after the recommendation on the dev-env pin
+
+1. Reworded: next 3 now names the wrong results of bare `lint` and
+   `typecheck`. No item completed, none new. The recommendation list is
+   unchanged.

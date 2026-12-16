@@ -2086,3 +2086,33 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 repository. Scratch: one task-only manifest under
 `/tmp/pixi-task-env-probe-sam-tagger`, removed after the probe. No package,
 no environment change.
+
+## recommend what to do with the dev-env pin item
+
+```
+level: medium
+date: 2026-12-16
+```
+
+### description
+
+Give a recommendation on rolling next 3: bind the dev-only tasks to the dev
+env, or add the tools to the default env. Say whether to do it, which
+variant to use, and what it costs.
+
+### result
+
+1. Answered: apply the binding `default-environment = "dev"` on the seven dev-only tasks of `pixi.toml`, and do not add the dev tools to the default env.
+2. Verified: bare `pixi run lint` answers `All checks passed!` with ruff 0.15.11 from the global pixi bin. The dev env holds ruff 0.16.1.
+3. Verified: bare `pixi run typecheck` reports 4 errors (exit code 1). The dev env reports 0 errors (exit code 0).
+4. Verified: `pixi.lock` holds no line with `tasks`, so the binding changes no lock.
+5. Found: CI installs pixi 0.86.0 through `setup-pixi@v0.10.0` (run 49207682260), and the key works on 0.76.0 (probe of 2026-12-15).
+6. Answered: no manifest changed. The item stays open until the owner agrees.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/next_sync_log.qmd` in this repository. Scratch:
+`/tmp/pixi-changelog-sam-tagger.md`, created and removed. No package, no
+environment change.

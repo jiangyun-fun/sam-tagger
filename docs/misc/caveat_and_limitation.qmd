@@ -298,6 +298,12 @@ author: "Yun Jiang"
     test` fails without `-e dev`.
 125. M: CI, the release workflow and the README are not affected. They pass
     `-e dev` on every call.
+126. H: I changed no manifest. Bare `pixi run test`, `lint` and `typecheck`
+    give the results above until the binding lands.
+127. M: The binding needs a pixi that knows `default-environment` (pixi PR
+    #5400). CI runs 0.86.0, and this machine runs 0.76.0.
+128. M: A bare `lint` that passes is not proof of a clean tree. Check that
+    pixi prints `lint in dev`.
 
 ## limitation
 
@@ -457,3 +463,9 @@ author: "Yun Jiang"
     entry of commit `6e88931`. I did not repeat those two runs.
 83. L: I tested `default-environment` on a scratch manifest with pixi
     0.76.0, not on `pixi.toml` of this repository.
+84. M: I did not apply the binding to `pixi.toml` of this repository, so I
+    have no run of the real tasks under it.
+85. L: I did not resolve the pixi release number that introduced
+    `default-environment`. I know only that 0.76.0 has it.
+86. L: I read the log of one run of `ci.yml`. I did not read the log of the
+    release workflow.
