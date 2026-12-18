@@ -1,0 +1,121 @@
+---
+title: "Add four error.parquet columns and release sam-tagger v0.12.0"
+author: "Yun Jiang"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    html-math-method: mathjax
+    grid:
+      margin-width: 400px
+include-in-header:
+  text: |
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+---
+
+## objective
+
+Add `to_n`, `to_n_rate`, `smoothed_insertion` and `smoothed_insertion_rate`
+to `error.parquet` (19 to 23 columns), then release sam-tagger 0.12.0 to
+GitHub and to the sibio channel. Do not call an analysis hub and do not
+change a workflow pin: the user scoped the authorization to the four
+columns, the tag push and the channel upload.
+
+## background
+
+1. The `*xy` branch counts a read-base N into `mismatch` but has no `to_x`
+   column, so pairloom-unresolved N calls mix with true substitutions
+   (`src/sam_tagger/stats/error_stats.py:383-398`).
+2. `smoothed_deletion` spreads each deleted base over its reference
+   homopolymer run because the aligner's placement inside the run is a
+   convention (`docs/plans/20261020-221452_add-smoothed-deletion.plan.qmd`).
+3. An insertion of the run base has the same positional ambiguity, and the
+   error table already indexes an insertion at the reference base after the
+   gap (`error_stats.py:406`). The smoothed-insertion columns are proper by
+   the same reasoning.
+4. One asymmetry against deletions: a deletion from a run of L has L
+   candidate positions, an insertion into that run has L+1 candidate gaps.
+   The convention folds the L+1 gaps into the L run positions at 1/L each,
+   so the mass stays inside the run. A run of length 1 stays unsmoothed,
+   like a deletion.
+5. The only downstream reader that opens the file selects by column name
+   (`wps_1012/scripts/join_ref_qc.py:103-115`), so each new column goes next
+   to its sibling.
+6. `release.yml` builds and attaches the sdist and the wheel on the tag push.
+   The publish source is `/bioproj/data/seaweedfs_0823/sibio-channel/sibio_local`.
+
+## scope
+
+1. sam-tagger: the four columns, tests, docs, version bump, tag, push,
+   plan and report.
+2. conda-recipes: `recipes/sam-tagger/meta.yaml`, build, audit mirror
+   (local commit, no push).
+3. The sibio channel: copy, index, dry-run, upload, verify.
+4. Out of scope: every analysis-hub request, the wps_1012 and ecsngsqc_1020
+   pins, a bioconda or PyPI submission, a push of conda-recipes.
+
+## planned steps
+
+1. Tests first (RED): `to_n` tally and rate, six `smoothed_insertion`
+   collector tests, the 23-column schema, the writer tests.
+2. `_PositionalErrorCounts` gains `smoothed_insertion` and `to_n`; the
+   `*xy` branch counts `to_n`; the `+` branch calls `_smooth_insertion` for
+   each inserted base.
+3. `_smooth_insertion` mirrors `_smooth_deletion`: the base before the gap
+   selects the run, else the base after it; run length 2 or more spreads
+   `1/run_len` over the run inside the inner region, otherwise 1.0 at the
+   raw position.
+4. `_write_error_stats` writes the four columns; `PositionalErrorStats`
+   becomes 23 columns, each new column next to its sibling.
+5. Update the column table in `cli.py` and `docs/usage.qmd`.
+6. Gates in the dev env: test, lint, typecheck. Commit per stage.
+7. Bump the version in `pyproject.toml`, `pixi.toml` and
+   `src/sam_tagger/__init__.py`; commit; tag `v0.12.0`; push `main` and the
+   tag; compare the peeled tag with `main`.
+8. Let `release.yml` attach the assets. Download them and compare the
+   digests with the digests GitHub reports.
+9. Set version and sha256 in `meta.yaml`; run `pixi run build-meta
+   sam-tagger`; commit the recipe with its audit mirror.
+10. Copy the package into `sibio_local/noarch/`; run `pixi run index`; run
+    the sync dry-run; run `pixi run upload`.
+11. Verify with `pixi search`, the remote repodata and a fresh `pixi exec`
+    environment.
+12. Write the report, the audit entry, the rolling state and the caveats.
+
+## files to touch
+
+- `src/sam_tagger/stats/error_stats.py` — tally, smoothing, writer call.
+- `src/sam_tagger/parquet_writer.py` — 23-column writer.
+- `src/sam_tagger/cli.py` — column table.
+- `docs/usage.qmd` — column semantics.
+- `tests/test_stats.py`, `tests/test_parquet_writer.py` — tests.
+- `pyproject.toml`, `pixi.toml`, `src/sam_tagger/__init__.py` — version.
+- `docs/misc/*.qmd` — audit, rolling state, caveats.
+- conda-recipes: `recipes/sam-tagger/meta.yaml`, `docs/misc/requirements_audit.qmd`.
+
+## risks
+
+1. The in-middle column placement shifts the index of every later column.
+   No reader uses a position; the docs state the order.
+2. The deploy runs `aws s3 sync --delete` on a shared channel. The dry-run
+   must show the new uploads and no delete of a package that is not
+   superseded.
+3. A local sdist upload would replace the CI assets. The release assets
+   stay as the workflow built them.
+4. A fresh sdist keeps the four git-excluded scheduler files out only when
+   no `.claude/scheduled_tasks.*` exists at build time; CI builds from a
+   clean checkout, so the attached sdist is not affected.
+
+## verification
+
+1. The three gates pass in the dev env.
+2. `to_a + to_c + to_g + to_t + to_n == mismatch` at every position.
+3. `sum(smoothed_insertion) == sum(insertion)` for runs fully inside the
+   inner region.
+4. The peeled tag equals `main` on the remote, and the attached sdist
+   digest equals the digest GitHub reports.
+5. The package digest in the remote repodata equals the digest of the built
+   package; `pixi search sam-tagger -c s3://conda/sibio` lists 0.12.0.
+6. A fresh environment solves 0.12.0 and passes the test suite.
