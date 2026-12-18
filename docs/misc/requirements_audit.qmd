@@ -2116,3 +2116,32 @@ Files: updated `docs/misc/requirements_audit.qmd`,
 `docs/misc/next_sync_log.qmd` in this repository. Scratch:
 `/tmp/pixi-changelog-sam-tagger.md`, created and removed. No package, no
 environment change.
+
+## schedule the 18:00 metric-and-release cron
+
+```
+level: high
+date: 2026-12-18
+```
+
+### description
+
+Create a session-only one-shot at 2026-12-18 18:00 that adds `to_n`,
+`to_n_rate`, `smoothed_insertion` and `smoothed_insertion_rate` to
+`error.parquet`, releases a new sam-tagger version and uploads it to the
+sibio channel. Judge first whether the two smoothed-insertion columns are
+proper metrics, and say why if they are not.
+
+### result
+
+1. Implemented: session-only one-shot `8bf3471f` for 2026-12-18 17:59, with a self-contained prompt that carries the verdict, the release chain and the authorization scope.
+2. Answered: the two smoothed-insertion columns are proper metrics by the positional-ambiguity reasoning that justified `smoothed_deletion` (plan 20261020-221452:20-25).
+3. Answered: the convention to fix — an insertion into a run of L has L+1 candidate gaps, so the mass folds into the L run positions; a run of length 1 stays unsmoothed.
+4. Answered: the release is 0.12.0 (MINOR, additive schema). Hub calls, the two workflow pins and a conda-recipes push stay out of scope.
+
+### change
+
+Files: updated `docs/misc/requirements_audit.qmd`,
+`docs/misc/caveat_and_limitation.qmd`, `docs/misc/next_and_recommendation.qmd`,
+`docs/misc/next_sync_log.qmd` in this repository. Scheduler: one session-only
+entry (`8bf3471f`), not written to disk. No package, no environment change.

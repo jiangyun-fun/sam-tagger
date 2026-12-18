@@ -5,34 +5,38 @@ author: "Yun Jiang"
 
 ## next
 
-1. M: run one full-scale `--jobs 4` against `--jobs 1` equality check for the
+1. H: the session one-shot `8bf3471f` fires at 17:59 on 2026-12-18 — it adds
+   `to_n`, `to_n_rate`, `smoothed_insertion` and `smoothed_insertion_rate`
+   to error.parquet and releases 0.12.0 to sibio; when it reports, expire the
+   release.yml note in the recommendation list.
+2. M: run one full-scale `--jobs 4` against `--jobs 1` equality check for the
    pileup — annotate, error-stats and qc-summary are equal on the sibio
    record of 3.05 million reads, and that record ran no pileup.
-2. M: state the memory cost of `--jobs` in its help text — four processes
+3. M: state the memory cost of `--jobs` in its help text — four processes
    need about four times the summed memory of one process, 0.6 GB on a
    record of 3.05 million reads.
-3. M: bind the dev-only tasks to the dev env with `default-environment =
+4. M: bind the dev-only tasks to the dev env with `default-environment =
    "dev"` — bare `pixi run test` and `build` fail, bare `typecheck` reports
    4 errors that the pinned pyright does not, and bare `lint` passes with
    ruff 0.15.11 instead of the pinned 0.16.1. Every scripted caller already
    passes `-e dev`.
-4. M: decide whether supplementary (0x800) records count in read-level
+5. M: decide whether supplementary (0x800) records count in read-level
    metrics (total_reads/FL/on_target/AP); base-level metrics keep them.
-5. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
+6. M: trim the record loop of the pileup port by an estimated 10 to 15 % —
    read the flag once, keep the reference names in a list, add a fast path
    for reads whose bases all pass; 43 min alone against 31 min for the
    prototype.
-6. M: add an sdist `exclude` for `.claude/` in `pyproject.toml` — a local
+7. M: add an sdist `exclude` for `.claude/` in `pyproject.toml` — a local
    build sweeps the git-excluded scheduler state into the sdist.
-7. M: correct the publish-to-local-channel skill prose — it still describes
+8. M: correct the publish-to-local-channel skill prose — it still describes
    `mc mirror`, and the deploy script uses `aws s3 sync`.
-8. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
+9. L: review the 371 lost S34_1 rows that are not `N` and had an `ad` of 10
    or more — `out/all.lost.solid.parquet` in the scratch directory of
    2026-12-01.
-9. L: count the ready sam-tagger jobs per record on the hubs — the gain of
-   four processes shrinks when more jobs are ready than a quarter of the
-   cores.
-10. L: correct the module docstring of `parallel.py` — it says the workers
+10. L: count the ready sam-tagger jobs per record on the hubs — the gain of
+    four processes shrinks when more jobs are ready than a quarter of the
+    cores.
+11. L: correct the module docstring of `parallel.py` — it says the workers
     are forked, and the code spawns them.
 
 ## recommendation
@@ -43,17 +47,15 @@ author: "Yun Jiang"
 2. M: do not add a pileup depth cap for speed — the measured ceiling is 5 %,
    the read-skip prototype is 15 % slower; if a memory cap is still wanted,
    mirror samtools `-d` (default 8000) and document the file-order bias.
-3. M: add a `to_n` column (or N split) to error.parquet so pairloom-
-   unresolved N calls stay separable from true substitutions.
-4. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
+3. M: ecsngsqc: drop `variant_strand_ratio` for single-orientation reads, or
    report it as not applicable — no row of the variant table can be PASS.
-5. M: submit sam-tagger 0.11.0 to bioconda — move the recipe from 0.10.1 to
+4. M: submit sam-tagger 0.11.0 to bioconda — move the recipe from 0.10.1 to
    0.11.0 first; use the conda-recipes `upload-to-bioconda` skill.
-6. L: add two lines to the publish skill: `mc ls --json` keys are relative
+5. L: add two lines to the publish skill: `mc ls --json` keys are relative
    to the listed prefix, and `mc alias ls` must never be printed.
-7. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
+6. L: ecsngsqc: compute the S34_1 pileup once — the second run costs 55 min
    for a 0.03 % difference in the records.
-8. L: run `ruff format` on changed files only — the repo is not format-clean
+7. L: run `ruff format` on changed files only — the repo is not format-clean
    under the current ruff, and blanket runs rewrite unrelated files.
-9. L: note in the next sam-tagger release that `release.yml` attaches the
+8. L: note in the next sam-tagger release that `release.yml` attaches the
    assets on the tag push, so no manual `gh release create` is needed.

@@ -304,6 +304,13 @@ author: "Yun Jiang"
     #5400). CI runs 0.86.0, and this machine runs 0.76.0.
 128. M: A bare `lint` that passes is not proof of a clean tree. Check that
     pixi prints `lint in dev`.
+129. M: One-shot `8bf3471f` fires at 17:59, not 18:00 — the scheduler's
+    fixed early offset for one-shots pinned to :00. It is session-only: it
+    dies with this Claude session and runs only while the REPL is idle.
+130. M: The release and the channel upload run with no user at the keyboard.
+    The prompt scopes the authorization to the four columns, the tag push
+    and the sibio upload, and names hub calls and workflow pins as out of
+    scope.
 
 ## limitation
 
@@ -469,3 +476,10 @@ author: "Yun Jiang"
     `default-environment`. I know only that 0.76.0 has it.
 86. L: I read the log of one run of `ci.yml`. I did not read the log of the
     release workflow.
+87. M: I evaluated the two smoothed-insertion columns by reading the code
+    and the 2026-10-20 plan. I ran no BAM, so the mass identity is a design
+    claim until the one-shot's tests assert it.
+88. M: I did not read how wps_1012 and ecsngsqc_1020 consume error.parquet
+    beyond locating three readers; the column placement waits for that read.
+89. L: I did not verify the live sibio channel or the GitHub release state
+    on this turn; the one-shot reads both before it uploads.

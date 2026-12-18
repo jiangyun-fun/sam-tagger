@@ -108,3 +108,10 @@ author: "Yun Jiang"
 1. Reworded: next 3 now names the wrong results of bare `lint` and
    `typecheck`. No item completed, none new. The recommendation list is
    unchanged.
+
+## 2026-12-18 — after scheduling the 18:00 metric-and-release cron
+
+1. New: next 1, the session one-shot `8bf3471f` for 2026-12-18 17:59.
+2. Expired: recommendation 3 (the `to_n` column) — the one-shot adds it.
+3. Renumbered: the former next 1 to 10 are now 2 to 11; the former
+   recommendation 4 to 9 are now 3 to 8.
