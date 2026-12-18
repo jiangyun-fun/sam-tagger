@@ -29,6 +29,7 @@ from sam_tagger.processing import homopolymer_run_span
 @dataclass(slots=True)
 class _PositionalErrorCounts:
     insertions: int = 0
+    smoothed_insertion: float | None = None
     deletions: int = 0
     smoothed_deletion: float | None = None
     mismatches: int = 0
@@ -37,6 +38,7 @@ class _PositionalErrorCounts:
     to_c: int = 0
     to_g: int = 0
     to_t: int = 0
+    to_n: int = 0
 
 
 @dataclass(slots=True)
@@ -165,9 +167,10 @@ class ErrorStatsCollector:
     ``get_ref_seq`` (optional) maps a reference name to its sequence. When set,
     deletions also accumulate ``smoothed_deletion``: each deleted base spreads
     1/run_len over the maximal same-base reference run containing it, clipped
-    to the error inner region. Without it, ``smoothed_deletion`` stays null —
-    the cs tag's ``:`` ops carry lengths only, so runs are unknowable without
-    the reference.
+    to the error inner region. Insertions get the same treatment in
+    ``smoothed_insertion`` over the run beside the insertion gap. Without it,
+    both smoothed columns stay null — the cs tag's ``:`` ops carry lengths
+    only, so runs are unknowable without the reference.
     """
 
     def __init__(
@@ -252,6 +255,50 @@ class ErrorStatsCollector:
             if params.inner_region_start <= q < params.inner_region_end:
                 entry = self._get_or_create_pos(ref_stats.positional_errors, q + 1)
                 entry.smoothed_deletion = (entry.smoothed_deletion or 0.0) + share
+
+    def _smooth_insertion(
+        self,
+        ref_stats: _PerRefErrorStats,
+        ref_name: str,
+        op_pos: int,
+        base: int,
+        params: ErrorParams,
+    ) -> None:
+        """Spread 1/run_len over the homopolymer run beside an inserted base.
+
+        The insertion sits in the gap before 0-based ``op_pos``. When the
+        inserted base equals the reference base before the gap, that base's
+        run is taken; else the base after the gap. Every gap of that run yields
+        the same read, so the run's L+1 candidate gaps fold into its L positions
+        and the mass stays inside the run. A run of length 1, or a base that
+        matches neither neighbour, keeps 1.0 at the raw position. No reference
+        access (``_get_ref_seq`` unset) -> no-op, the column stays null. Mass
+        landing outside the inner region is dropped, as for deletions.
+        """
+        if self._get_ref_seq is None:
+            return
+        if ref_name not in self._ref_seq_cache:
+            self._ref_seq_cache[ref_name] = self._get_ref_seq(ref_name)
+        ref_seq = self._ref_seq_cache[ref_name]
+        if not ref_seq:
+            return
+        base_ch = chr(base).lower()
+        if op_pos - 1 >= 0 and ref_seq[op_pos - 1].lower() == base_ch:
+            start0, end0 = homopolymer_run_span(ref_seq, op_pos - 1)
+        elif op_pos < len(ref_seq) and ref_seq[op_pos].lower() == base_ch:
+            start0, end0 = homopolymer_run_span(ref_seq, op_pos)
+        else:
+            start0, end0 = 0, 0
+        run_len = end0 - start0
+        if run_len <= 1:
+            entry = self._get_or_create_pos(ref_stats.positional_errors, op_pos + 1)
+            entry.smoothed_insertion = (entry.smoothed_insertion or 0.0) + 1.0
+            return
+        share = 1.0 / run_len
+        for q in range(start0, end0):
+            if params.inner_region_start <= q < params.inner_region_end:
+                entry = self._get_or_create_pos(ref_stats.positional_errors, q + 1)
+                entry.smoothed_insertion = (entry.smoothed_insertion or 0.0) + share
 
     @staticmethod
     def _bump_depth(ref_stats: _PerRefErrorStats, start: int, n: int) -> None:
@@ -386,8 +433,8 @@ class ErrorStatsCollector:
                         matrix[ref_idx][read_idx] += 1
                         entry = self._get_or_create_pos(ref_stats.positional_errors, op_pos + 1)
                         entry.mismatches += 1
-                        # Destination-base split of the mismatch above; a read-base
-                        # N (idx 4) has no column, so to_a+to_c+to_g+to_t <= mismatches.
+                        # Destination-base split of the mismatch above, a read-base
+                        # N included: to_a+to_c+to_g+to_t+to_n == mismatches.
                         if read_idx == 0:
                             entry.to_a += 1
                         elif read_idx == 1:
@@ -396,6 +443,8 @@ class ErrorStatsCollector:
                             entry.to_g += 1
                         elif read_idx == 3:
                             entry.to_t += 1
+                        elif read_idx == 4:
+                            entry.to_n += 1
                         ref_stats.per_base_summary.mismatches += 1
                         read_has_mismatch = True
                 current_pos += 1
@@ -411,6 +460,7 @@ class ErrorStatsCollector:
                         idx = _base_to_idx(base)
                         if idx is not None:
                             ref_stats.insertion_summary[idx] += 1
+                        self._smooth_insertion(ref_stats, ref_name, op_pos, base, params)
 
             elif op_type == "-":
                 bases = val.encode()
@@ -494,10 +544,13 @@ class ErrorStatsCollector:
                 total = depth[i - 1]
                 sm = smoothed(counts.smoothed_deletion)
                 sm_rate = None if sm is None else (sm / total if total else 0.0)
+                sm_ins = smoothed(counts.smoothed_insertion)
+                sm_ins_rate = None if sm_ins is None else (sm_ins / total if total else 0.0)
                 pos_stats.add(
                     seq_name,
                     i,
                     counts.insertions,
+                    sm_ins,
                     counts.deletions,
                     sm,
                     counts.mismatches,
@@ -505,8 +558,10 @@ class ErrorStatsCollector:
                     counts.to_c,
                     counts.to_g,
                     counts.to_t,
+                    counts.to_n,
                     total,
                     (counts.insertions / total) if total else 0.0,
+                    sm_ins_rate,
                     (counts.deletions / total) if total else 0.0,
                     sm_rate,
                     (counts.mismatches / total) if total else 0.0,
@@ -514,6 +569,7 @@ class ErrorStatsCollector:
                     (counts.to_c / total) if total else 0.0,
                     (counts.to_g / total) if total else 0.0,
                     (counts.to_t / total) if total else 0.0,
+                    (counts.to_n / total) if total else 0.0,
                 )
         pos_stats.write_parquet(paths.error)
 

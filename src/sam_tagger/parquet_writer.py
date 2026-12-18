@@ -65,14 +65,15 @@ class TypedStats:
 
 @dataclass
 class PositionalErrorStats:
-    """19-column statistics.
+    """23-column statistics.
 
-    Counts: (seq_name, position, insertion, deletion, smoothed_deletion,
-    mismatch, to_a, to_c, to_g, to_t, total). Rates: (insertion_rate,
-    deletion_rate, smoothed_deletion_rate, mismatch_rate, to_a_rate,
-    to_c_rate, to_g_rate, to_t_rate) — count/total, 0.0 on zero depth.
-    ``smoothed_deletion``/``smoothed_deletion_rate`` are Float64 and nullable
-    — null when no reference sequence was available.
+    Counts: (seq_name, position, insertion, smoothed_insertion, deletion,
+    smoothed_deletion, mismatch, to_a, to_c, to_g, to_t, to_n, total). Rates:
+    (insertion_rate, smoothed_insertion_rate, deletion_rate,
+    smoothed_deletion_rate, mismatch_rate, to_a_rate, to_c_rate, to_g_rate,
+    to_t_rate, to_n_rate) — count/total, 0.0 on zero depth. The two
+    ``smoothed_*`` counts and their rates are Float64 and nullable — null
+    when no reference sequence was available.
     """
 
     data: list[tuple] = field(default_factory=list)
@@ -82,6 +83,7 @@ class PositionalErrorStats:
         seq_name: str,
         position: int,
         insertion: int,
+        smoothed_insertion: float | None,
         deletion: int,
         smoothed_deletion: float | None,
         mismatch: int,
@@ -89,8 +91,10 @@ class PositionalErrorStats:
         to_c: int,
         to_g: int,
         to_t: int,
+        to_n: int,
         total: int,
         insertion_rate: float,
+        smoothed_insertion_rate: float | None,
         deletion_rate: float,
         smoothed_deletion_rate: float | None,
         mismatch_rate: float,
@@ -98,13 +102,15 @@ class PositionalErrorStats:
         to_c_rate: float,
         to_g_rate: float,
         to_t_rate: float,
+        to_n_rate: float,
     ) -> None:
         self.data.append(
             (
-                seq_name, position, insertion, deletion, smoothed_deletion, mismatch,
-                to_a, to_c, to_g, to_t, total, insertion_rate, deletion_rate,
+                seq_name, position, insertion, smoothed_insertion, deletion,
+                smoothed_deletion, mismatch, to_a, to_c, to_g, to_t, to_n, total,
+                insertion_rate, smoothed_insertion_rate, deletion_rate,
                 smoothed_deletion_rate, mismatch_rate, to_a_rate, to_c_rate,
-                to_g_rate, to_t_rate,
+                to_g_rate, to_t_rate, to_n_rate,
             )
         )
 
@@ -115,27 +121,32 @@ class PositionalErrorStats:
                 "seq_name": [r[0] for r in rows],
                 "position": [r[1] for r in rows],
                 "insertion": [r[2] for r in rows],
-                "deletion": [r[3] for r in rows],
-                "smoothed_deletion": [r[4] for r in rows],
-                "mismatch": [r[5] for r in rows],
-                "to_a": [r[6] for r in rows],
-                "to_c": [r[7] for r in rows],
-                "to_g": [r[8] for r in rows],
-                "to_t": [r[9] for r in rows],
-                "total": [r[10] for r in rows],
-                "insertion_rate": [r[11] for r in rows],
-                "deletion_rate": [r[12] for r in rows],
-                "smoothed_deletion_rate": [r[13] for r in rows],
-                "mismatch_rate": [r[14] for r in rows],
-                "to_a_rate": [r[15] for r in rows],
-                "to_c_rate": [r[16] for r in rows],
-                "to_g_rate": [r[17] for r in rows],
-                "to_t_rate": [r[18] for r in rows],
+                "smoothed_insertion": [r[3] for r in rows],
+                "deletion": [r[4] for r in rows],
+                "smoothed_deletion": [r[5] for r in rows],
+                "mismatch": [r[6] for r in rows],
+                "to_a": [r[7] for r in rows],
+                "to_c": [r[8] for r in rows],
+                "to_g": [r[9] for r in rows],
+                "to_t": [r[10] for r in rows],
+                "to_n": [r[11] for r in rows],
+                "total": [r[12] for r in rows],
+                "insertion_rate": [r[13] for r in rows],
+                "smoothed_insertion_rate": [r[14] for r in rows],
+                "deletion_rate": [r[15] for r in rows],
+                "smoothed_deletion_rate": [r[16] for r in rows],
+                "mismatch_rate": [r[17] for r in rows],
+                "to_a_rate": [r[18] for r in rows],
+                "to_c_rate": [r[19] for r in rows],
+                "to_g_rate": [r[20] for r in rows],
+                "to_t_rate": [r[21] for r in rows],
+                "to_n_rate": [r[22] for r in rows],
             },
             schema={
                 "seq_name": pl.Utf8,
                 "position": pl.UInt32,
                 "insertion": pl.UInt64,
+                "smoothed_insertion": pl.Float64,
                 "deletion": pl.UInt64,
                 "smoothed_deletion": pl.Float64,
                 "mismatch": pl.UInt64,
@@ -143,8 +154,10 @@ class PositionalErrorStats:
                 "to_c": pl.UInt64,
                 "to_g": pl.UInt64,
                 "to_t": pl.UInt64,
+                "to_n": pl.UInt64,
                 "total": pl.UInt64,
                 "insertion_rate": pl.Float64,
+                "smoothed_insertion_rate": pl.Float64,
                 "deletion_rate": pl.Float64,
                 "smoothed_deletion_rate": pl.Float64,
                 "mismatch_rate": pl.Float64,
@@ -152,6 +165,7 @@ class PositionalErrorStats:
                 "to_c_rate": pl.Float64,
                 "to_g_rate": pl.Float64,
                 "to_t_rate": pl.Float64,
+                "to_n_rate": pl.Float64,
             },
         )
 

@@ -232,6 +232,7 @@ def test_error_stats_write_all_eight(tmp_path: Path) -> None:
         "seq_name",
         "position",
         "insertion",
+        "smoothed_insertion",
         "deletion",
         "smoothed_deletion",
         "mismatch",
@@ -239,8 +240,10 @@ def test_error_stats_write_all_eight(tmp_path: Path) -> None:
         "to_c",
         "to_g",
         "to_t",
+        "to_n",
         "total",
         "insertion_rate",
+        "smoothed_insertion_rate",
         "deletion_rate",
         "smoothed_deletion_rate",
         "mismatch_rate",
@@ -248,9 +251,11 @@ def test_error_stats_write_all_eight(tmp_path: Path) -> None:
         "to_c_rate",
         "to_g_rate",
         "to_t_rate",
+        "to_n_rate",
     ]
-    # no get_ref_seq -> the whole smoothed column is null
+    # no get_ref_seq -> the whole smoothed columns are null
     assert df["smoothed_deletion"].null_count() == df.height
+    assert df["smoothed_insertion"].null_count() == df.height
     row = df.filter(pl.col("position") == 21)  # *ac at 0-based 20 -> 1-based 21
     assert row.height == 1
     assert row["mismatch"].item() == 1
@@ -258,6 +263,8 @@ def test_error_stats_write_all_eight(tmp_path: Path) -> None:
     assert row["to_a"].item() == 0
     assert row["to_g"].item() == 0
     assert row["to_t"].item() == 0
+    assert row["to_n"].item() == 0
+    assert row["to_n_rate"].item() == 0.0
 
 
 def test_error_stats_summary_table_schemas(tmp_path: Path) -> None:
@@ -712,6 +719,154 @@ def test_smoothed_deletion_null_without_ref_seq(tmp_path: Path) -> None:
     assert "smoothed_deletion" in df.columns
     assert df["smoothed_deletion"].null_count() == df.height
     assert df["deletion"].sum() == 1
+
+
+# --------------------------------------------------------------------------
+# to_n (read-base N split of the mismatch count)
+# --------------------------------------------------------------------------
+
+
+def test_error_stats_tally_to_n(tmp_path: Path) -> None:
+    # *an: ref A, read N — counts in mismatch and to_n, in no to_acgt column.
+    params = {"ref1": ErrorParams(seq_len=100, inner_region_start=10, inner_region_end=90)}
+    col = ErrorStatsCollector(params, _err_paths(tmp_path))
+    col.tally_from_parsed(parse_cs_tag(":20*an*ac*ag*at:75"), 0, "ref1", "r1", False)
+    st = col._stats_by_ref["ref1"]
+    entries = [st.positional_errors[p] for p in (21, 22, 23, 24)]
+    assert sum(e.mismatches for e in entries) == 4
+    assert sum(e.to_a + e.to_c + e.to_g + e.to_t + e.to_n for e in entries) == 4
+    assert st.positional_errors[21].to_n == 1
+    assert st.positional_errors[21].to_a == 0
+    assert st.positional_errors[22].to_c == 1
+    assert st.positional_errors[22].to_n == 0
+
+
+def test_to_n_rate_written(tmp_path: Path) -> None:
+    # Two reads cover position 21; one carries *an -> to_n_rate 0.5.
+    params = {"ref1": ErrorParams(seq_len=30, inner_region_start=0, inner_region_end=30)}
+    paths = _err_paths(tmp_path)
+    col = ErrorStatsCollector(params, paths)
+    col.tally_from_parsed(parse_cs_tag(":20*an:9"), 0, "ref1", "r1", False)
+    col.tally_from_parsed(parse_cs_tag(":30"), 0, "ref1", "r2", False)
+    col.write_results()
+    row = pl.read_parquet(paths.error).filter(pl.col("position") == 21)
+    assert row["to_n"].item() == 1
+    assert row["to_n_rate"].item() == pytest.approx(0.5)
+    assert row["mismatch_rate"].item() == pytest.approx(0.5)
+
+
+# --------------------------------------------------------------------------
+# smoothed_insertion (homopolymer re-attribution of insertions)
+# --------------------------------------------------------------------------
+
+
+def test_smoothed_insertion_user_example(tmp_path: Path) -> None:
+    # Same biological insertion placed in two gaps by two alignments: the
+    # extra A of TTTAAAATTT over TTTAAATTT sits before the run (:3+a) in one
+    # read and inside it (:5+a) in the other. Both spread 1/3 over 4, 5, 6.
+    col = ErrorStatsCollector(_hp_params(), _err_paths(tmp_path), get_ref_seq=_hp_get(_HP_REF))
+    col.tally_from_parsed(parse_cs_tag(":3+a:6"), 0, "hp", "p4", False)
+    col.tally_from_parsed(parse_cs_tag(":5+a:4"), 0, "hp", "p6", False)
+    st = col._stats_by_ref["hp"]
+    for pos in (4, 5, 6):
+        assert st.positional_errors[pos].smoothed_insertion == pytest.approx(2 / 3)
+    # plain insertion keeps the placement artifact; mass is conserved
+    assert st.positional_errors[4].insertions == 1
+    assert st.positional_errors[6].insertions == 1
+    total_plain = sum(e.insertions for e in st.positional_errors.values())
+    total_smooth = sum(e.smoothed_insertion or 0.0 for e in st.positional_errors.values())
+    assert total_smooth == pytest.approx(total_plain)
+
+
+def test_smoothed_insertion_two_bases(tmp_path: Path) -> None:
+    # +aa into the AAA run: each inserted base spreads 1/3 -> 2/3 per position.
+    col = ErrorStatsCollector(_hp_params(), _err_paths(tmp_path), get_ref_seq=_hp_get(_HP_REF))
+    col.tally_from_parsed(parse_cs_tag(":3+aa:6"), 0, "hp", "r1", False)
+    st = col._stats_by_ref["hp"]
+    for pos in (4, 5, 6):
+        assert st.positional_errors[pos].smoothed_insertion == pytest.approx(2 / 3)
+
+
+def test_smoothed_insertion_after_the_run(tmp_path: Path) -> None:
+    # The gap after the last A is the run's (L+1)-th candidate gap. Its
+    # insertion is tallied raw at position 7 and folds into 4, 5, 6.
+    col = ErrorStatsCollector(_hp_params(), _err_paths(tmp_path), get_ref_seq=_hp_get(_HP_REF))
+    col.tally_from_parsed(parse_cs_tag(":6+a:3"), 0, "hp", "r1", False)
+    st = col._stats_by_ref["hp"]
+    assert st.positional_errors[7].insertions == 1
+    assert st.positional_errors[7].smoothed_insertion is None
+    for pos in (4, 5, 6):
+        assert st.positional_errors[pos].smoothed_insertion == pytest.approx(1 / 3)
+
+
+def test_smoothed_insertion_non_homopolymer(tmp_path: Path) -> None:
+    # +g between T and A of ACGTACGTAC matches neither neighbour: 1.0 at the
+    # raw position.
+    params = {"ref1": ErrorParams(seq_len=10, inner_region_start=0, inner_region_end=10)}
+    col = ErrorStatsCollector(
+        params, _err_paths(tmp_path), get_ref_seq={"ref1": "ACGTACGTAC"}.get
+    )
+    col.tally_from_parsed(parse_cs_tag(":4+g:6"), 0, "ref1", "r1", False)
+    st = col._stats_by_ref["ref1"]
+    assert st.positional_errors[5].insertions == 1
+    assert st.positional_errors[5].smoothed_insertion == pytest.approx(1.0)
+
+
+def test_smoothed_insertion_run_length_one(tmp_path: Path) -> None:
+    # +c beside the single C of ACGTACGTAC: the C run has length 1, so the
+    # count stays at the raw position — the deletion rule, applied to insertions.
+    params = {"ref1": ErrorParams(seq_len=10, inner_region_start=0, inner_region_end=10)}
+    col = ErrorStatsCollector(
+        params, _err_paths(tmp_path), get_ref_seq={"ref1": "ACGTACGTAC"}.get
+    )
+    col.tally_from_parsed(parse_cs_tag(":1+c:9"), 0, "ref1", "r1", False)
+    st = col._stats_by_ref["ref1"]
+    assert st.positional_errors[2].insertions == 1
+    assert st.positional_errors[2].smoothed_insertion == pytest.approx(1.0)
+    assert 1 not in st.positional_errors or not st.positional_errors[1].smoothed_insertion
+
+
+def test_smoothed_insertion_region_clipping(tmp_path: Path) -> None:
+    # Inner region [0, 5): the AAA run (0-based 3-5) loses its last position.
+    col = ErrorStatsCollector(
+        _hp_params(inner_end=5), _err_paths(tmp_path), get_ref_seq=_hp_get(_HP_REF)
+    )
+    col.tally_from_parsed(parse_cs_tag(":3+a:6"), 0, "hp", "r1", False)
+    st = col._stats_by_ref["hp"]
+    assert st.positional_errors[4].smoothed_insertion == pytest.approx(1 / 3)
+    assert st.positional_errors[5].smoothed_insertion == pytest.approx(1 / 3)
+    assert 6 not in st.positional_errors or not st.positional_errors[6].smoothed_insertion
+
+
+def test_smoothed_insertion_null_without_ref_seq(tmp_path: Path) -> None:
+    # No get_ref_seq -> the written column is null everywhere, others unchanged.
+    paths = _err_paths(tmp_path)
+    col = ErrorStatsCollector(_hp_params(), paths)
+    col.tally_from_parsed(parse_cs_tag(":3+a:6"), 0, "hp", "r1", False)
+    col.write_results()
+    df = pl.read_parquet(paths.error)
+    assert df["smoothed_insertion"].null_count() == df.height
+    assert df["smoothed_insertion_rate"].null_count() == df.height
+    assert df["insertion"].sum() == 1
+
+
+def test_smoothed_insertion_rate_written(tmp_path: Path) -> None:
+    # Two reads cover every position; both carry the run insertion.
+    paths = _err_paths(tmp_path)
+    col = ErrorStatsCollector(_hp_params(), paths, get_ref_seq=_hp_get(_HP_REF))
+    col.tally_from_parsed(parse_cs_tag(":3+a:6"), 0, "hp", "r1", False)
+    col.tally_from_parsed(parse_cs_tag(":5+a:4"), 0, "hp", "r2", False)
+    col.write_results()
+    df = pl.read_parquet(paths.error)
+    assert df["total"].to_list() == [2] * 9
+    for pos in (4, 5, 6):
+        row = df.filter(pl.col("position") == pos)
+        assert row["smoothed_insertion"].item() == pytest.approx(2 / 3)
+        assert row["smoothed_insertion_rate"].item() == pytest.approx(1 / 3)
+    # eventless positions read 0.0 with a reference, like smoothed_deletion
+    row = df.filter(pl.col("position") == 1)
+    assert row["smoothed_insertion"].item() == 0.0
+    assert row["smoothed_insertion_rate"].item() == 0.0
 
 
 # --------------------------------------------------------------------------

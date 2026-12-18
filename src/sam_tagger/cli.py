@@ -258,8 +258,9 @@ def error_stats(args: Annotated[ErrorStatsArgs, Parameter(name="")]) -> None:
 
     | Output (`{p}.*.parquet`) | Columns                                                        |
     |--------------------------|----------------------------------------------------------------|
-    | `error`                  | seq_name, position, insertion, deletion, smoothed_deletion,    |
-    |                          | mismatch, to_a, to_c, to_g, to_t, total, + one rate per count  |
+    | `error`                  | seq_name, position, insertion, smoothed_insertion, deletion,   |
+    |                          | smoothed_deletion, mismatch, to_a, to_c, to_g, to_t, to_n,      |
+    |                          | total, + one rate per count                                     |
     | `mismatch`               | seq_name, ref, alt, adf, adr (fwd/rev counts, FLAG 0x10),     |
     |                          | rate (count / seq mismatch total), norm_rate (count / row     |
     |                          | total — P(read base / ref base))                              |
